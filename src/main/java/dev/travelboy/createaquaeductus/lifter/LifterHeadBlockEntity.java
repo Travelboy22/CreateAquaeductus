@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 
+import dev.travelboy.createaquaeductus.book.WaterworksTrigger;
 import dev.travelboy.createaquaeductus.data.AqFluids;
 import dev.travelboy.createaquaeductus.data.AqStats;
 import net.minecraft.ChatFormatting;
@@ -240,6 +241,13 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 		FluidStack fluidNow = tank.isEmpty() ? FluidStack.EMPTY : tank.getFluid().copyWithAmount(1);
 		if (now != status || pouringNow != pouring || flowPerSecond != lastFlowPerSecond
 				|| !FluidStack.isSameFluidSameComponents(fluidNow, shownFluid)) {
+			if (now == Status.WORKING && status != Status.WORKING) {
+				WaterworksTrigger.fireNear(level, worldPosition, "water_lifted");
+				if (lift >= 10)
+					WaterworksTrigger.fireNear(level, worldPosition, "lifted_high");
+				if (source.isTank())
+					WaterworksTrigger.fireNear(level, worldPosition, "staged_lift");
+			}
 			status = now;
 			pouring = pouringNow;
 			lastFlowPerSecond = flowPerSecond;

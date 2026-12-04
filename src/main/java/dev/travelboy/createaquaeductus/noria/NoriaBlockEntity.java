@@ -6,6 +6,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 
+import dev.travelboy.createaquaeductus.book.WaterworksTrigger;
 import dev.travelboy.createaquaeductus.data.AqFluids;
 import dev.travelboy.createaquaeductus.data.AqStats;
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
@@ -117,8 +118,11 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 			}
 			status = out == null ? Status.NO_OUTLET : Status.TURNING;
 		}
-		if (status != before)
+		if (status != before) {
+			if (status == Status.TURNING && before != Status.NO_OUTLET)
+				WaterworksTrigger.fireNear(level, pos, "noria_turning");
 			sync(level, pos);
+		}
 	}
 
 	private void sync(Level level, BlockPos pos) {

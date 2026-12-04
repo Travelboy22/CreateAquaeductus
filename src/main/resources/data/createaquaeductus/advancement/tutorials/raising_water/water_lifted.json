@@ -1,0 +1,24 @@
+{
+  "parent": "createaquaeductus:root",
+  "display": {
+    "icon": {
+      "id": "createaquaeductus:archimedes_screw"
+    },
+    "title": {
+      "translate": "advancements.createaquaeductus.water_lifted.title"
+    },
+    "description": {
+      "translate": "advancements.createaquaeductus.water_lifted.description"
+    },
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "event": {
+      "trigger": "createaquaeductus:waterworks",
+      "conditions": {
+        "event": "water_lifted"
+      }
+    }
+  }
+}

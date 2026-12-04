@@ -36,3 +36,11 @@ type="optional"
 versionRange="[4.0,)"
 ordering="NONE"
 side="BOTH"
+
+# Cyclops Core: the De Aquaeductu guide book. Bundled in this jar (jar-in-jar), nothing to install.
+[[dependencies.createaquaeductus]]
+modId="cyclopscore"
+type="required"
+versionRange="[1.30.2,)"
+ordering="NONE"
+side="BOTH"

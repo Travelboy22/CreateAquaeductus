@@ -18,6 +18,11 @@ sourceSets {
 }
 
 repositories {
+    // Cyclops Core (the De Aquaeductu infobook), bundled with jar-in-jar; see libs/README.md
+    exclusiveContent {
+        forRepository { maven { name = 'Bundled libraries'; url = file('libs/maven') } }
+        filter { includeGroup 'org.cyclops.cyclopscore' }
+    }
     // Create, Ponder and Flywheel
     exclusiveContent {
         forRepository { maven { name = 'Create'; url = 'https://maven.createmod.net' } }
@@ -41,6 +46,10 @@ repositories {
 }
 
 dependencies {
+    implementation "org.cyclops.cyclopscore:cyclopscore-${minecraft_version}-neoforge:${cyclopscore_version}"
+    jarJar("org.cyclops.cyclopscore:cyclopscore-${minecraft_version}-neoforge") {
+        version { strictly "[${cyclopscore_version},1.31)"; prefer cyclopscore_version }
+    }
     implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
     implementation "net.createmod.ponder:ponder-neoforge:${ponder_version}"
     compileOnly "dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}"

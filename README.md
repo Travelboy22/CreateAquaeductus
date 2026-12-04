@@ -50,6 +50,18 @@ adds the next section at the bottom end, in the right diagonal spot. Sneak to pl
   on the same line and the two pair up to span two blocks. A Create wrench cycles the shape.
 - Buckets (and other fluid containers) and Create pipes work on channels, outlets and cisterns.
 
+## The guide book: *De Aquaeductu*
+
+An in-game book named after Frontinus' book on the aqueducts of Rome. It explains every machine and aqueduct piece
+with their recipes, and has a Tutorials chapter. Each tutorial is a small task (watch a noria turn, lift your first
+water, lead an aqueduct down a step to a fountain, lift in two stages). The book ticks it off when you do it nearby, and
+you can then claim a small reward from the page.
+
+Craft it from a book and **any** machine or aqueduct piece from this mod. The piece stays in the crafting grid. The
+recipe (`createaquaeductus:de_aquaeductu`) and the tag `createaquaeductus:guide_catalysts` can be changed by datapack.
+
+![De Aquaeductu: a tutorial page with its goal and rewards](docs/screenshots/book-tutorial.png)
+
 ## Progression with TerraFirmaCraft
 
 With TFC installed, the TFC recipes are used. They follow its tiers and stay well before Create's mechanical pump:
@@ -92,6 +104,8 @@ KubeJS 7: machine values through `ServerEvents.generateData`, tags, and replacin
 ## Compatibility
 
 - Requires Create 6.0.10 or newer (6.0.x). TerraFirmaCraft is optional; the mod has no code dependency on it.
+- The guide book uses the infobook of [Cyclops Core](https://github.com/CyclopsMC/CyclopsCore) by rubensworks (MIT
+  license). It is bundled inside the mod jar, so there is nothing extra to install.
 - Fills and drains any block with a NeoForge fluid handler: TFC barrels, Create tanks, basins and pipes, and other
   mods' tanks.
 - An outlet can also fill waterloggable blocks below it.
@@ -116,7 +130,8 @@ TerraFirmaCraft (add `-PnoTfc` to leave TFC out).
 - outlets making a source block and filling a cistern;
 - salt water never mixing with fresh water;
 - TFC river water collecting as fresh water;
-- the section item building the body.
+- the section item building the body;
+- the guide book recipe keeping its catalyst, and a tutorial step completing.
 
 `python -I tools/genresources.py` regenerates the JSON resources (models, blockstates, tags, recipes, default values).
 

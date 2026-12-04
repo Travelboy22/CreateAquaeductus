@@ -1,0 +1,18 @@
+{
+  "type": "createaquaeductus:crafting_shapeless_keep_catalyst",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "tag": "createaquaeductus:guide_catalysts"
+    }
+  ],
+  "catalyst": {
+    "tag": "createaquaeductus:guide_catalysts"
+  },
+  "result": {
+    "id": "createaquaeductus:de_aquaeductu"
+  }
+}

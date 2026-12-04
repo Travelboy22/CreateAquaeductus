@@ -2,6 +2,7 @@ package dev.travelboy.createaquaeductus.aqueduct;
 
 import org.jetbrains.annotations.Nullable;
 
+import dev.travelboy.createaquaeductus.book.WaterworksTrigger;
 import dev.travelboy.createaquaeductus.data.AqFluids;
 import dev.travelboy.createaquaeductus.data.AqStats;
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
@@ -37,6 +38,7 @@ public class ChannelBlockEntity extends BlockEntity {
 	private int rotate;
 	/** Outlet only: water collected towards the next source block it places. */
 	private int pourPending;
+	private long lastStepEvent = -1000;
 	private net.minecraft.world.level.material.Fluid pourFluid = net.minecraft.world.level.material.Fluids.EMPTY;
 
 	// client side
@@ -147,8 +149,10 @@ public class ChannelBlockEntity extends BlockEntity {
 			tank.drain(take, IFluidHandler.FluidAction.EXECUTE);
 			pourPending += take;
 		}
-		if (pourPending >= 1000 && AqFluids.placeSource(level, below, fluid))
+		if (pourPending >= 1000 && AqFluids.placeSource(level, below, fluid)) {
 			pourPending -= 1000;
+			WaterworksTrigger.fireNear(level, pos, "fountain");
+		}
 	}
 
 	private void spread(Level level, BlockPos pos, BlockState state, AqStats.Aqueduct stats) {
@@ -176,6 +180,10 @@ public class ChannelBlockEntity extends BlockEntity {
 				FluidStack offer = tank.getFluid().copyWithAmount(Math.min(stats.transferRate(), tank.getFluidAmount()));
 				int filled = lower.tank.fill(offer, IFluidHandler.FluidAction.EXECUTE);
 				tank.drain(filled, IFluidHandler.FluidAction.EXECUTE);
+				if (filled > 0 && level.getGameTime() - lastStepEvent > 200) {
+					lastStepEvent = level.getGameTime();
+					WaterworksTrigger.fireNear(level, pos, "aqueduct_step");
+				}
 			} else if (nbe != null) {
 				IFluidHandler target = AqFluids.handler(level, n, d.getOpposite());
 				if (target == null)

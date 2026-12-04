@@ -378,4 +378,53 @@ public class AqueductusGameTests {
 		h.assertTrue(stack.isEmpty(), "segments were not used up");
 		h.succeed();
 	}
+
+	// ------------------------------------------------------------------ guide book
+
+	/** A book and any machine or aqueduct piece make De Aquaeductu; the piece stays in the grid. */
+	@GameTest(template = "empty24")
+	public static void bookRecipeKeepsTheCatalyst(GameTestHelper h) {
+		var level = h.getLevel();
+		var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(
+			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK),
+			new net.minecraft.world.item.ItemStack(AqBlocks.CISTERN.get())));
+		var match = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
+		h.assertTrue(match.isPresent(), "no recipe for book + cistern");
+		var recipe = match.get().value();
+		h.assertTrue(recipe.assemble(input, level.registryAccess()).is(dev.travelboy.createaquaeductus.book.AqBook.DE_AQUAEDUCTU.get()),
+			"book + cistern should make De Aquaeductu");
+		var remaining = recipe.getRemainingItems(input);
+		h.assertTrue(remaining.get(1).is(AqBlocks.CISTERN.get().asItem()) && remaining.get(1).getCount() == 1, "the cistern was used up: " + remaining);
+		h.assertTrue(remaining.get(0).isEmpty(), "the book should be used up");
+		// a plain book alone, or a book with an unrelated item, makes nothing
+		var other = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(
+			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK),
+			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)));
+		h.assertTrue(level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, other, level).isEmpty(),
+			"book + stone made something");
+		h.succeed();
+	}
+
+	/**
+	 * The tutorial criterion completes its advancement. (A player standing in the test world can't be used here:
+	 * TerraFirmaCraft sends packets to joining players that the test's mock connection refuses.)
+	 */
+	@GameTest(template = "empty24")
+	public static void tutorialTriggerCompletesItsStep(GameTestHelper h) {
+		var server = h.getLevel().getServer();
+		var player = new net.minecraft.server.level.ServerPlayer(server, h.getLevel(),
+			new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "aquaeductus_test"),
+			net.minecraft.server.level.ClientInformation.createDefault());
+		var id = ResourceLocation.fromNamespaceAndPath("createaquaeductus", "tutorials/river_wheel/noria_turning");
+		var adv = server.getAdvancements().get(id);
+		h.assertTrue(adv != null, "advancement " + id + " is missing");
+		var progress = server.getPlayerList().getPlayerAdvancements(player);
+		h.assertTrue(!progress.getOrStartProgress(adv).isDone(), "step done before the event");
+		dev.travelboy.createaquaeductus.book.AqBook.TRIGGER.get().trigger(player, "water_lifted");
+		h.assertTrue(!progress.getOrStartProgress(adv).isDone(), "a different event completed the noria step");
+		dev.travelboy.createaquaeductus.book.AqBook.TRIGGER.get().trigger(player, "noria_turning");
+		h.assertTrue(progress.getOrStartProgress(adv).isDone(), "noria_turning did not complete the River Wheel step");
+		progress.stopListening();
+		h.succeed();
+	}
 }

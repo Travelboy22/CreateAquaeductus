@@ -28,6 +28,7 @@ public class CreateAquaeductus {
 		AqBlocks.ITEMS.register(modBus);
 		AqBlockEntities.TYPES.register(modBus);
 		AqCreativeTab.TABS.register(modBus);
+		dev.travelboy.createaquaeductus.book.AqBook.register(modBus);
 		modBus.addListener(AqBlockEntities::registerCapabilities);
 		modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(CreateAquaeductus::registerStress));
 		NeoForge.EVENT_BUS.addListener(AqStats::onAddReloadListeners);
