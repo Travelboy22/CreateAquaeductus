@@ -58,7 +58,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		List<BlockPos> body = be.body();
 
 		switch (kind) {
-			case ARCHIMEDES_SCREW -> renderScrew(be, ms, vc, facing, body, degrees % 360f);
+			case ARCHIMEDES_SCREW -> renderScrew(be, ms, vc, facing, body, degrees % 360f, be.getSpeed());
 			// the chains always run the lifting way, whichever way the shaft turns
 			case CHAIN_PUMP -> renderChainPump(be, ms, vc, facing, body, Math.abs(degrees));
 			case BUCKET_CHAIN -> renderBucketChain(be, ms, vc, buffers, facing, body, Math.abs(degrees));
@@ -79,7 +79,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 	}
 
 	private void renderScrew(LifterHeadBlockEntity be, PoseStack ms, VertexConsumer vc, Direction facing, List<BlockPos> body,
-			float degrees) {
+			float degrees, float speed) {
 		TextureAtlasSprite wood = Draw.sprite("minecraft:block/stripped_spruce_log");
 		TextureAtlasSprite blade = Draw.sprite("minecraft:block/spruce_planks");
 		int n = body.size();
@@ -88,8 +88,13 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		ms.pushPose();
 		ms.translate(0.5, 0.5, 0.5);
 		alongBody(ms, facing, 45);
-		// the screw turns the opposite way to the shaft seen from the back, which looks right from either side
-		ms.mulPose(Axis.ZP.rotationDegrees(degrees));
+		// Create turns the shaft by `degrees` about the positive end of its axis. The screw's own axis (+Z here) points
+		// back down the body, so it is the shaft's axis reversed when the head faces a positive direction.
+		float spin = facing.getAxisDirection() == Direction.AxisDirection.POSITIVE ? -degrees : degrees;
+		// A flight at angle hand * z * 360 turning by +spin moves towards the head (up) when hand has the sign of the
+		// spin's rate, so the flights are wound to suit the shaft's direction and the screw always lifts.
+		float hand = (facing.getAxisDirection() == Direction.AxisDirection.POSITIVE ? -speed : speed) < 0 ? -1f : 1f;
+		ms.mulPose(Axis.ZP.rotationDegrees(spin));
 		Draw.bar(ms, vc, wood, 0.1f, 0.1f, -0.35f, length, WHITE, light);
 		// two flights, one turn per block of length, drawn as many thin overlapping slats
 		int perBlock = 16;
@@ -98,7 +103,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 			float z = i / (float) perBlock;
 			for (int flight = 0; flight < 2; flight++) {
 				ms.pushPose();
-				ms.mulPose(Axis.ZP.rotationDegrees(z * 360f + flight * 180f));
+				ms.mulPose(Axis.ZP.rotationDegrees(hand * z * 360f + flight * 180f));
 				Draw.box(ms, vc, blade, 0.09f, -0.045f, z - 0.035f, 0.44f, 0.045f, z + 0.035f, WHITE, light);
 				ms.popPose();
 			}

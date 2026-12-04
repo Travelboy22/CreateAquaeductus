@@ -404,6 +404,30 @@ public class AqueductusGameTests {
 		h.succeed();
 	}
 
+	/** Sections built down into water are waterlogged: the water stays around and inside them. */
+	@GameTest(template = "empty24")
+	public static void sectionsInWaterAreWaterlogged(GameTestHelper h) {
+		clear(h);
+		pool(h, 3, 3, 7, 7);
+		BlockPos head = new BlockPos(5, 4, 5);
+		h.setBlock(head, AqBlocks.BUCKET_CHAIN.get().defaultBlockState().setValue(LifterHeadBlock.HORIZONTAL_FACING, Direction.EAST));
+		var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+		player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+			new net.minecraft.world.item.ItemStack(AqBlocks.BUCKET_CHAIN_SEGMENT.get(), 3));
+		for (int i = 0; i < 3; i++)
+			h.useBlock(head, player);
+		for (int y = 1; y <= 3; y++) {
+			BlockPos p = new BlockPos(5, y, 5);
+			BlockState s = h.getBlockState(p);
+			boolean inPool = h.getLevel().getFluidState(h.absolutePos(p.east())).is(Fluids.WATER);
+			h.assertTrue(s.is(AqBlocks.BUCKET_CHAIN_SEGMENT.get()), "no section at " + p + ": " + s);
+			h.assertTrue(s.getValue(com.simibubi.create.foundation.block.ProperWaterloggedBlock.WATERLOGGED) == inPool,
+				"section at y=" + y + " waterlogged " + s + ", water beside it: " + inPool);
+			h.assertTrue(h.getLevel().getFluidState(h.absolutePos(p)).isSource() == inPool, "fluid inside the section at y=" + y);
+		}
+		h.succeed();
+	}
+
 	// ------------------------------------------------------------------ guide book
 
 	/** A book and any machine or aqueduct piece make De Aquaeductu; the piece stays in the grid. */

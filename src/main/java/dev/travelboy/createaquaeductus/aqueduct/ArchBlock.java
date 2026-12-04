@@ -2,6 +2,9 @@ package dev.travelboy.createaquaeductus.aqueduct;
 
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 
+import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
@@ -25,7 +28,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * RIGHT together span a two-block opening. Placing an arch next to a single arch along the same line pairs them up; a
  * Create wrench cycles the shape.
  */
-public class ArchBlock extends Block implements IWrenchable {
+public class ArchBlock extends Block implements IWrenchable, ProperWaterloggedBlock {
 	public enum Shape implements StringRepresentable {
 		SINGLE, LEFT, RIGHT;
 
@@ -64,12 +67,12 @@ public class ArchBlock extends Block implements IWrenchable {
 
 	public ArchBlock(Properties props) {
 		super(props);
-		registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X).setValue(SHAPE, Shape.SINGLE));
+		registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X).setValue(SHAPE, Shape.SINGLE).setValue(WATERLOGGED, false));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(AXIS, SHAPE);
+		builder.add(AXIS, SHAPE, WATERLOGGED);
 	}
 
 	@Override
@@ -85,10 +88,10 @@ public class ArchBlock extends Block implements IWrenchable {
 				boolean neighbourIsLeft = ad == Direction.AxisDirection.NEGATIVE;
 				if (!level.isClientSide)
 					level.setBlock(pos.relative(d), n.setValue(SHAPE, neighbourIsLeft ? Shape.LEFT : Shape.RIGHT), 3);
-				return defaultBlockState().setValue(AXIS, axis).setValue(SHAPE, neighbourIsLeft ? Shape.RIGHT : Shape.LEFT);
+				return withWater(defaultBlockState().setValue(AXIS, axis).setValue(SHAPE, neighbourIsLeft ? Shape.RIGHT : Shape.LEFT), ctx);
 			}
 		}
-		return defaultBlockState().setValue(AXIS, axis);
+		return withWater(defaultBlockState().setValue(AXIS, axis), ctx);
 	}
 
 	@Override
@@ -111,5 +114,17 @@ public class ArchBlock extends Block implements IWrenchable {
 			return state.setValue(AXIS, axis);
 		}
 		return state;
+	}
+
+	@Override
+	protected FluidState getFluidState(BlockState state) {
+		return fluidState(state);
+	}
+
+	@Override
+	protected BlockState updateShape(BlockState state, Direction dir, BlockState neighbour, LevelAccessor level, BlockPos pos,
+			BlockPos neighbourPos) {
+		updateWater(level, state, pos);
+		return super.updateShape(state, dir, neighbour, level, pos, neighbourPos);
 	}
 }
