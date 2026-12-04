@@ -41,6 +41,22 @@ public final class Draw {
 		quad(p, vc, s, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1, 1, 0, 0, dz, dy, argb, light);
 	}
 
+	/**
+	 * An open-topped vessel (bucket, pot): four walls and a floor, drawn from both sides so the inside shows. With
+	 * {@code floor} false it is just a ring of walls (a hoop).
+	 */
+	public static void vessel(PoseStack ms, VertexConsumer vc, TextureAtlasSprite s, float x0, float y0, float z0, float x1, float y1,
+			float z1, boolean floor, int argb, int light) {
+		PoseStack.Pose p = ms.last();
+		float dx = Math.min(1, x1 - x0), dy = Math.min(1, y1 - y0), dz = Math.min(1, z1 - z0);
+		if (floor)
+			both(p, vc, s, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, 0, -1, 0, dx, dz, argb, light);
+		both(p, vc, s, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0, 0, 0, -1, dx, dy, argb, light);
+		both(p, vc, s, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, 0, 0, 1, dx, dy, argb, light);
+		both(p, vc, s, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, -1, 0, 0, dz, dy, argb, light);
+		both(p, vc, s, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1, 1, 0, 0, dz, dy, argb, light);
+	}
+
 	/** A box centred on the origin in x and y, running along z. */
 	public static void bar(PoseStack ms, VertexConsumer vc, TextureAtlasSprite s, float halfX, float halfY, float z0, float z1, int argb,
 			int light) {
@@ -56,6 +72,46 @@ public final class Draw {
 		vertex(p, vc, x2, y2, z2, u1, v1, nx, ny, nz, argb, light);
 		vertex(p, vc, x3, y3, z3, u1, v0, nx, ny, nz, argb, light);
 		vertex(p, vc, x4, y4, z4, u0, v0, nx, ny, nz, argb, light);
+	}
+
+	/**
+	 * A pocket of water resting against a wall in a sloping trough, with a level surface. The local frame is the trough's:
+	 * +z runs downhill, the floor is at {@code floorY}, and the trough falls {@code slope} blocks per block of z (that is,
+	 * tan of its pitch). The water is {@code depth} deep at the wall ({@code zWall}) and thins out uphill (towards -z)
+	 * until the level surface meets the floor, but never past {@code zMin}. Drawn from both sides.
+	 */
+	public static void pocket(PoseStack ms, VertexConsumer vc, TextureAtlasSprite s, float halfX, float floorY, float zWall, float depth,
+			float slope, float zMin, int argb, int light) {
+		PoseStack.Pose p = ms.last();
+		// level surface: y = floorY + depth + slope * (z - zWall) (in the trough's frame a level plane leans back by the pitch)
+		float zEnd = zWall - depth / slope;
+		float yEnd = floorY;
+		if (zEnd < zMin) {
+			zEnd = zMin;
+			yEnd = floorY + depth + slope * (zMin - zWall);
+		}
+		if (zWall <= zEnd)
+			return;
+		float top = floorY + depth;
+		float len = Math.min(1, zWall - zEnd), w = Math.min(1, 2 * halfX);
+		// surface
+		both(p, vc, s, -halfX, top, zWall, halfX, top, zWall, halfX, yEnd, zEnd, -halfX, yEnd, zEnd, 0, 1, 0, w, len, argb, light);
+		// the face against the wall, and the uphill end if the pocket is cut short
+		both(p, vc, s, -halfX, floorY, zWall, halfX, floorY, zWall, halfX, top, zWall, -halfX, top, zWall, 0, 0, 1, w, depth, argb, light);
+		if (yEnd > floorY)
+			both(p, vc, s, -halfX, floorY, zEnd, halfX, floorY, zEnd, halfX, yEnd, zEnd, -halfX, yEnd, zEnd, 0, 0, -1, w, yEnd - floorY, argb,
+				light);
+		// the two sides
+		for (float x : new float[] { -halfX, halfX })
+			both(p, vc, s, x, floorY, zWall, x, top, zWall, x, yEnd, zEnd, x, floorY, zEnd, x < 0 ? -1 : 1, 0, 0, len, depth, argb, light);
+	}
+
+	/** A quad drawn from both sides. */
+	public static void both(PoseStack.Pose p, VertexConsumer vc, TextureAtlasSprite s, float x1, float y1, float z1, float x2, float y2,
+			float z2, float x3, float y3, float z3, float x4, float y4, float z4, float nx, float ny, float nz, float du, float dv,
+			int argb, int light) {
+		quad(p, vc, s, x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, nx, ny, nz, du, dv, argb, light);
+		quad(p, vc, s, x4, y4, z4, x3, y3, z3, x2, y2, z2, x1, y1, z1, -nx, -ny, -nz, du, dv, argb, light);
 	}
 
 	private static void vertex(PoseStack.Pose p, VertexConsumer vc, float x, float y, float z, float u, float v, float nx, float ny,

@@ -11,8 +11,10 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /** The noria wheel: spokes, a double rim and clay pots, turning about the hub's axle. */
 public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
@@ -54,16 +56,55 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 				Draw.box(ms, vc, plank, r - 0.08f, -chord, side - 0.07f, r + 0.08f, chord, side + 0.07f, WHITE, light);
 			ms.popPose();
 		}
+		boolean turning = be.isTurning();
+		FluidStack fluid = be.shownFluid();
+		VertexConsumer water = turning ? buffers.getBuffer(Sheets.translucentCullBlockSheet()) : null;
+		TextureAtlasSprite still = Draw.still(fluid);
+		TextureAtlasSprite dripping = Draw.flowing(fluid);
+		int tint = Draw.tint(fluid, be.getLevel(), be.getBlockPos());
+		float wheel = be.renderAngle(partial);
 		for (int i = 0; i < POTS; i++) {
+			float at = i * 360f / POTS + 7.5f;
 			ms.pushPose();
-			ms.mulPose(Axis.ZP.rotationDegrees(i * 360f / POTS + 7.5f));
+			ms.mulPose(Axis.ZP.rotationDegrees(at));
 			ms.translate(r + 0.05f, 0, 0);
 			// keep each pot hanging upright: undo the wheel's turn for the pot itself
-			ms.mulPose(Axis.ZP.rotationDegrees(-(i * 360f / POTS + 7.5f) - be.renderAngle(partial)));
-			Draw.box(ms, vc, pot, -0.15f, -0.22f, -0.15f, 0.15f, 0.12f, 0.15f, WHITE, light);
+			ms.mulPose(Axis.ZP.rotationDegrees(-at - wheel));
+			Draw.vessel(ms, vc, pot, -0.15f, -0.22f, -0.15f, 0.15f, 0.12f, 0.15f, true, WHITE, light);
+			// The wheel turns anticlockwise here, so pots rise on the +x side. They scoop water at the bottom of the turn and
+			// carry it up until they tip it out at the top, where the pour below takes over.
+			if (water != null) {
+				float a = ((at + wheel) % 360f + 360f) % 360f;
+				if (a > 285f || a < 80f)
+					Draw.surface(ms, water, still, -0.13f, -0.13f, 0.13f, 0.13f, 0.08f, tint, light);
+				// fresh out of the river, the lower pots still run with water
+				if (a > 285f || a < 40f)
+					Draw.box(ms, water, dripping, 0.06f, -0.7f, -0.02f, 0.1f, -0.22f, 0.02f, tint, light);
+			}
 			ms.popPose();
 		}
 		ms.popPose();
+
+		// the stream from the top pots into the channel or tank beside the wheel
+		if (water != null) {
+			ms.pushPose();
+			ms.translate(0.5, 0.5, 0.5);
+			if (be.axis() == Direction.Axis.X)
+				ms.mulPose(Axis.YP.rotationDegrees(90));
+			TextureAtlasSprite flow = Draw.flowing(fluid);
+			BlockPos hub = be.getBlockPos();
+			for (Direction.AxisDirection ad : Direction.AxisDirection.values()) {
+				Direction side = Direction.fromAxisAndDirection(be.axis(), ad);
+				if (be.getLevel() == null || be.getLevel().getBlockEntity(hub.above(NoriaBlock.RADIUS).relative(side)) == null)
+					continue;
+				float dir = ad == Direction.AxisDirection.POSITIVE ? 1 : -1;
+				// a spout of water leaving the pot at the top of the turn and falling sideways into the outlet
+				float z0 = dir > 0 ? 0.05f : -0.75f, z1 = dir > 0 ? 0.75f : -0.05f;
+				Draw.box(ms, water, flow, -0.12f, NoriaBlock.RADIUS + 0.02f, z0, 0.12f, NoriaBlock.RADIUS + 0.28f, z1, tint, light);
+				break;
+			}
+			ms.popPose();
+		}
 	}
 
 	@Override

@@ -58,9 +58,9 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		List<BlockPos> body = be.body();
 
 		switch (kind) {
-			case ARCHIMEDES_SCREW -> renderScrew(be, ms, vc, facing, body, degrees % 360f, be.getSpeed());
+			case ARCHIMEDES_SCREW -> renderScrew(be, ms, vc, buffers, facing, body, degrees % 360f, be.getSpeed());
 			// the chains always run the lifting way, whichever way the shaft turns
-			case CHAIN_PUMP -> renderChainPump(be, ms, vc, facing, body, Math.abs(degrees));
+			case CHAIN_PUMP -> renderChainPump(be, ms, vc, buffers, facing, body, Math.abs(degrees));
 			case BUCKET_CHAIN -> renderBucketChain(be, ms, vc, buffers, facing, body, Math.abs(degrees));
 		}
 
@@ -78,8 +78,13 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		ms.mulPose(Axis.XP.rotationDegrees(pitchDegrees));
 	}
 
-	private void renderScrew(LifterHeadBlockEntity be, PoseStack ms, VertexConsumer vc, Direction facing, List<BlockPos> body,
-			float degrees, float speed) {
+	/** Whether the machine is carrying water right now, so the water along its body should be drawn. */
+	private static boolean carrying(LifterHeadBlockEntity be) {
+		return !be.shownFluid().isEmpty() && be.status() == LifterHeadBlockEntity.Status.WORKING;
+	}
+
+	private void renderScrew(LifterHeadBlockEntity be, PoseStack ms, VertexConsumer vc, MultiBufferSource buffers, Direction facing,
+			List<BlockPos> body, float degrees, float speed) {
 		TextureAtlasSprite wood = Draw.sprite("minecraft:block/stripped_spruce_log");
 		TextureAtlasSprite blade = Draw.sprite("minecraft:block/spruce_planks");
 		int n = body.size();
@@ -94,6 +99,21 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		// A flight at angle hand * z * 360 turning by +spin moves towards the head (up) when hand has the sign of the
 		// spin's rate, so the flights are wound to suit the shaft's direction and the screw always lifts.
 		float hand = (facing.getAxisDirection() == Direction.AxisDirection.POSITIVE ? -speed : speed) < 0 ? -1f : 1f;
+		if (carrying(be)) {
+			// Each turn of a flight traps a pocket of water at the bottom of the tube, resting on the flight below it. The
+			// pockets don't turn with the screw: they slide up the tube as the flights wind past, half a block per half turn.
+			FluidStack fluid = be.shownFluid();
+			VertexConsumer water = buffers.getBuffer(Sheets.translucentCullBlockSheet());
+			TextureAtlasSprite still = Draw.still(fluid);
+			int tint = Draw.tint(fluid, be.getLevel(), be.getBlockPos());
+			// where a flight crosses the bottom of the tube (angle -90): hand * z * 360 + spin = -90 (mod 180)
+			float first = (-90f - spin) / (360f * hand);
+			first = ((first % 0.5f) + 0.5f) % 0.5f;
+			for (float z = first; z < length; z += 0.5f)
+				if (z > 0.55f)
+					// the trough's floor is at -0.375 and its walls 0.375 either side of the axis: fill it nearly to the brim
+					Draw.pocket(ms, water, still, 0.36f, -0.37f, z - 0.02f, 0.31f, 1f, z - 0.47f, tint, light);
+		}
 		ms.mulPose(Axis.ZP.rotationDegrees(spin));
 		Draw.bar(ms, vc, wood, 0.1f, 0.1f, -0.35f, length, WHITE, light);
 		// two flights, one turn per block of length, drawn as many thin overlapping slats
@@ -111,8 +131,8 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		ms.popPose();
 	}
 
-	private void renderChainPump(LifterHeadBlockEntity be, PoseStack ms, VertexConsumer vc, Direction facing, List<BlockPos> body,
-			float degrees) {
+	private void renderChainPump(LifterHeadBlockEntity be, PoseStack ms, VertexConsumer vc, MultiBufferSource buffers, Direction facing,
+			List<BlockPos> body, float degrees) {
 		TextureAtlasSprite board = Draw.sprite("minecraft:block/spruce_planks");
 		TextureAtlasSprite chain = Draw.sprite("minecraft:block/stripped_dark_oak_log");
 		TextureAtlasSprite hub = Draw.sprite("minecraft:block/stripped_spruce_log");
@@ -143,15 +163,26 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		ms.translate(0.5, 0.5, 0.5);
 		alongBody(ms, facing, pitch);
 		ms.translate(0, 0, 0.5f);
-		// carrying run (in the trough) moves up = towards -z; return run above it moves down
+		// each paddle on the carrying run drags a pocket of water up the trough in front of it
+		if (carrying(be)) {
+			FluidStack fluid = be.shownFluid();
+			VertexConsumer water = buffers.getBuffer(Sheets.translucentCullBlockSheet());
+			TextureAtlasSprite still = Draw.still(fluid);
+			int tint = Draw.tint(fluid, be.getLevel(), be.getBlockPos());
+			for (float z = spacing - phase; z < length; z += spacing)
+				if (z > 0.1f)
+					Draw.pocket(ms, water, still, 0.34f, 0.24f, z - 0.035f, 0.24f, 0.5f, z - spacing + 0.04f, tint, light);
+		}
+		// The trough's stepped floor lies about 0.22 above this line, with walls about 0.33 high on it. The carrying run drags
+		// its paddles up along that floor (towards -z); the return run comes back down above the walls.
 		for (int run = 0; run < 2; run++) {
-			float lift = run == 0 ? -0.18f : 0.32f;
+			float lift = run == 0 ? 0.38f : 0.85f;
 			Draw.box(ms, vc, chain, -0.04f, lift - 0.02f, -0.5f, 0.04f, lift + 0.02f, length, WHITE, light);
 			for (float z = (run == 0 ? spacing - phase : phase); z < length; z += spacing) {
 				float zz = z;
 				if (zz < -0.4f)
 					continue;
-				Draw.box(ms, vc, board, -0.34f, lift - (run == 0 ? 0.16f : 0.12f), zz - 0.03f, 0.34f, lift + (run == 0 ? 0.16f : 0.12f),
+				Draw.box(ms, vc, board, -0.34f, lift - (run == 0 ? 0.14f : 0.1f), zz - 0.03f, 0.34f, lift + (run == 0 ? 0.14f : 0.1f),
 					zz + 0.03f, WHITE, light);
 			}
 		}
@@ -199,6 +230,8 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 			if (water != null) {
 				int tint = Draw.tint(fluid, be.getLevel(), be.getBlockPos());
 				Draw.surface(ms, water, Draw.still(fluid), -0.16f, -drumR - 0.34f, 0.16f, -drumR - 0.02f, y + 0.1f, tint, light);
+				// a dribble from the bucket's seams
+				Draw.box(ms, water, Draw.flowing(fluid), 0.08f, y - 0.6f, -drumR - 0.2f, 0.11f, y - 0.14f, -drumR - 0.17f, tint, light);
 			}
 		}
 		for (float y = -phase; y > bottom; y -= spacing)
@@ -208,8 +241,9 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 
 	private static void bucket(PoseStack ms, VertexConsumer vc, TextureAtlasSprite side, TextureAtlasSprite hoop, float x, float y,
 			float z, int light) {
-		Draw.box(ms, vc, side, x - 0.18f, y - 0.14f, z - 0.17f, x + 0.18f, y + 0.12f, z + 0.17f, WHITE, light);
-		Draw.box(ms, vc, hoop, x - 0.19f, y + 0.02f, z - 0.18f, x + 0.19f, y + 0.06f, z + 0.18f, WHITE, light);
+		// open at the top, so the water inside shows
+		Draw.vessel(ms, vc, side, x - 0.18f, y - 0.14f, z - 0.17f, x + 0.18f, y + 0.12f, z + 0.17f, true, WHITE, light);
+		Draw.vessel(ms, vc, hoop, x - 0.19f, y + 0.02f, z - 0.18f, x + 0.19f, y + 0.06f, z + 0.18f, false, WHITE, light);
 	}
 
 	private void renderPour(LifterHeadBlockEntity be, PoseStack ms, MultiBufferSource buffers, Direction facing, int light) {

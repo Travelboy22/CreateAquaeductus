@@ -70,6 +70,15 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 		return status;
 	}
 
+	/** What the pots carry, for drawing: the fluid in the wheel's tank, or plain water before it has any. */
+	public FluidStack shownFluid() {
+		return tank.isEmpty() ? new FluidStack(Fluids.WATER, 1000) : tank.getFluid();
+	}
+
+	public boolean isTurning() {
+		return status == Status.TURNING || status == Status.NO_OUTLET;
+	}
+
 	public float renderAngle(float partial) {
 		return lastAngle + (angle - lastAngle) * partial;
 	}
