@@ -180,6 +180,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 		float speed = Math.abs(getSpeed());
 		Status now;
 		int moved = 0;
+		FluidStack liftedNow = FluidStack.EMPTY;
 		if (body.isEmpty())
 			now = Status.NO_BODY;
 		else if (lift > stats.maxLift())
@@ -205,6 +206,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 					scanCooldown = 0;
 				} else {
 					tank.fill(got, IFluidHandler.FluidAction.EXECUTE);
+					liftedNow = got;
 					if (!source.isTank() && stats.drainWorldWater()) {
 						worldDrawn += got.getAmount();
 						while (worldDrawn >= 1000) {
@@ -240,7 +242,9 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 		boolean pouringNow = pourTicks > 0;
 		float flowPerSecond = now == Status.WORKING ? (float) (stats.flowPerRpm() * speed * 20) : 0;
 
-		FluidStack fluidNow = tank.isEmpty() ? FluidStack.EMPTY : AqFluids.withAmount(tank.getFluid(), 1);
+		// what the client draws along the body: the tank often pours out in the same tick it fills, so use what was lifted
+		FluidStack fluidNow = !tank.isEmpty() ? AqFluids.withAmount(tank.getFluid(), 1)
+			: liftedNow.isEmpty() ? FluidStack.EMPTY : AqFluids.withAmount(liftedNow, 1);
 		if (now != status || pouringNow != pouring || flowPerSecond != lastFlowPerSecond
 				|| !fluidNow.isFluidEqual(shownFluid)) {
 			if (now == Status.WORKING && status != Status.WORKING) {
