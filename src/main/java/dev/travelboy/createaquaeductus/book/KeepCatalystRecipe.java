@@ -22,7 +22,8 @@ import net.minecraft.world.item.crafting.ShapelessRecipe;
  * { "type": "createaquaeductus:crafting_shapeless_keep_catalyst",
  *   "ingredients": [ {"item": "minecraft:book"}, {"tag": "createaquaeductus:guide_catalysts"} ],
  *   "catalyst": {"tag": "createaquaeductus:guide_catalysts"},
- *   "result": {"id": "patchouli:guide_book", "components": {"patchouli:book": "createaquaeductus:de_aquaeductu"}} }
+ *   "result": {"id": "patchouli:guide_book"},
+ *   "book": "createaquaeductus:de_aquaeductu" }
  * </pre>
  */
 public class KeepCatalystRecipe extends ShapelessRecipe {
@@ -31,9 +32,13 @@ public class KeepCatalystRecipe extends ShapelessRecipe {
     final ItemStack result;
     final NonNullList<Ingredient> ingredients;
     final Ingredient catalyst;
+    /** Optional Patchouli book id: when set, the result is {@code PatchouliAPI.get().getBookStack(book)}. */
+    final java.util.Optional<net.minecraft.resources.ResourceLocation> book;
 
-    public KeepCatalystRecipe(String group, CraftingBookCategory category, ItemStack result, NonNullList<Ingredient> ingredients, Ingredient catalyst) {
+    public KeepCatalystRecipe(String group, CraftingBookCategory category, ItemStack result, NonNullList<Ingredient> ingredients, Ingredient catalyst,
+            java.util.Optional<net.minecraft.resources.ResourceLocation> book) {
         super(group, category, result, ingredients);
+        this.book = book;
         this.group = group;
         this.category = category;
         this.result = result;
@@ -55,6 +60,16 @@ public class KeepCatalystRecipe extends ShapelessRecipe {
     }
 
     @Override
+    public ItemStack assemble(CraftingInput input, net.minecraft.core.HolderLookup.Provider registries) {
+        return book.map(id -> vazkii.patchouli.api.PatchouliAPI.get().getBookStack(id)).orElseGet(() -> super.assemble(input, registries));
+    }
+
+    @Override
+    public ItemStack getResultItem(net.minecraft.core.HolderLookup.Provider registries) {
+        return book.map(id -> vazkii.patchouli.api.PatchouliAPI.get().getBookStack(id)).orElseGet(() -> super.getResultItem(registries));
+    }
+
+    @Override
     public RecipeSerializer<?> getSerializer() {
         return AqBook.KEEP_CATALYST_SERIALIZER.get();
     }
@@ -69,7 +84,8 @@ public class KeepCatalystRecipe extends ShapelessRecipe {
                 if (list.size() > 9) return DataResult.error(() -> "Too many ingredients");
                 return DataResult.success(NonNullList.of(Ingredient.EMPTY, list.toArray(Ingredient[]::new)));
             }, DataResult::success).forGetter(r -> r.ingredients),
-            Ingredient.CODEC_NONEMPTY.fieldOf("catalyst").forGetter(r -> r.catalyst)
+            Ingredient.CODEC_NONEMPTY.fieldOf("catalyst").forGetter(r -> r.catalyst),
+            net.minecraft.resources.ResourceLocation.CODEC.optionalFieldOf("book").forGetter(r -> r.book)
         ).apply(i, KeepCatalystRecipe::new));
 
         private static final StreamCodec<RegistryFriendlyByteBuf, KeepCatalystRecipe> STREAM_CODEC = StreamCodec.of(
@@ -80,6 +96,7 @@ public class KeepCatalystRecipe extends ShapelessRecipe {
                 for (Ingredient ing : r.ingredients) Ingredient.CONTENTS_STREAM_CODEC.encode(buf, ing);
                 ItemStack.STREAM_CODEC.encode(buf, r.result);
                 Ingredient.CONTENTS_STREAM_CODEC.encode(buf, r.catalyst);
+                buf.writeOptional(r.book, (b, id) -> b.writeResourceLocation(id));
             },
             buf -> {
                 String group = buf.readUtf();
@@ -89,7 +106,8 @@ public class KeepCatalystRecipe extends ShapelessRecipe {
                 for (int k = 0; k < n; k++) ings.set(k, Ingredient.CONTENTS_STREAM_CODEC.decode(buf));
                 ItemStack result = ItemStack.STREAM_CODEC.decode(buf);
                 Ingredient catalyst = Ingredient.CONTENTS_STREAM_CODEC.decode(buf);
-                return new KeepCatalystRecipe(group, category, result, ings, catalyst);
+                var book = buf.readOptional(b -> b.readResourceLocation());
+                return new KeepCatalystRecipe(group, category, result, ings, catalyst, book);
             });
 
         @Override

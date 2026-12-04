@@ -341,10 +341,12 @@ print('resources generated')
 # ================================================================ De Aquaeductu (Patchouli guide book)
 # Names and paths that differ between the 1.21.1 and 1.20.1 branches
 V = {'recipe_dir': 'recipe', 'adv_dir': 'advancement', 'tag_items': 'item',
-     'book_result': {'id': 'patchouli:guide_book', 'components': {'patchouli:book': f'{MOD}:de_aquaeductu'}},
+     'book_result': {'id': 'patchouli:guide_book'},
      'icon': lambda i: {'id': i}}
 BOOK = 'de_aquaeductu'
 PB = os.path.join(A, 'patchouli_books', BOOK, 'en_us')
+write(os.path.join(A, 'models', 'item', BOOK + '.json'),
+      {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{MOD}:item/{BOOK}'}})
 
 # Any machine or aqueduct piece crafts the book and stays in the grid
 CATALYSTS = ['archimedes_screw', 'archimedes_screw_segment', 'chain_pump', 'chain_pump_segment', 'bucket_chain',
@@ -354,7 +356,9 @@ write(os.path.join(D, V['recipe_dir'], BOOK + '.json'), {
     'type': f'{MOD}:crafting_shapeless_keep_catalyst', 'category': 'misc',
     'ingredients': [{'item': 'minecraft:book'}, {'tag': f'{MOD}:guide_catalysts'}],
     'catalyst': {'tag': f'{MOD}:guide_catalysts'},
-    'result': V['book_result']})
+    'result': V['book_result'],
+    # the result is built by PatchouliAPI.get().getBookStack(book)
+    'book': f'{MOD}:{BOOK}'})
 write(os.path.join(D, 'patchouli_books', BOOK, 'book.json'), {
     'name': 'De Aquaeductu',
     'subtitle': 'On lifting and carrying water',
@@ -362,7 +366,11 @@ write(os.path.join(D, 'patchouli_books', BOOK, 'book.json'), {
                     'province: how to lift river water and carry it where you need it.',
     # The book is generated (it needs its item for its title) but Patchouli never hands it out: it is only crafted.
     'use_resource_pack': True, 'dont_generate_book': False, 'show_progress': True,
-    'model': 'patchouli:book_brown', 'book_texture': 'patchouli:textures/gui/book_brown.png',
+    # an original icon (tools/bookicon.py), Patchouli's red cover, and terracotta and water-blue colours
+    'model': f'{MOD}:{BOOK}', 'book_texture': 'patchouli:textures/gui/book_red.png',
+    'nameplate_color': 'b5532a', 'header_color': '5a2a14', 'link_color': '2f6f8f', 'link_hover_color': '3f8fd0',
+    'progress_bar_color': '3f8fd0', 'progress_bar_background': '3a2418', 'macros': {'$(item)': '$(#2f6f8f)'},
+    'show_toasts': True,
     'creative_tab': f'{MOD}:main', 'version': 1})
 
 # Milestones: advancements fired by the machines (criterion createaquaeductus:waterworks). Some entries unlock with them.

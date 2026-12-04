@@ -41,6 +41,6 @@ side="BOTH"
 [[dependencies.createaquaeductus]]
 modId="patchouli"
 type="required"
-versionRange="[1.21.1-92-NEOFORGE,)"
+versionRange="[1.21.1-90,)"
 ordering="NONE"
 side="BOTH"

@@ -47,8 +47,8 @@ dependencies {
     runtimeOnly "dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}"
     implementation "com.tterrag.registrate:Registrate:${registrate_version}"
 
-    // Patchouli: required at runtime for De Aquaeductu (a data-only book; no code uses its API)
-    runtimeOnly "maven.modrinth:patchouli:${patchouli_version}"
+    // Patchouli: the De Aquaeductu guide book. A required dependency (not bundled); the book recipe uses its API.
+    implementation "maven.modrinth:patchouli:${patchouli_version}"
     // -PnoTfc runs the dev game and GameTests without TerraFirmaCraft
     if (!project.hasProperty('noTfc')) {
         runtimeOnly "maven.modrinth:terrafirmacraft:${tfc_version}"
