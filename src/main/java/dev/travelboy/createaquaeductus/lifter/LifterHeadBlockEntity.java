@@ -104,6 +104,14 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 		return tank;
 	}
 
+	/** For the Ponder scenes, which never run the server side: draw the machine as if it were lifting {@code fluid}. */
+	public void showForPonder(FluidStack fluid) {
+		status = Status.WORKING;
+		pouring = true;
+		shownFluid = fluid.copyWithAmount(1);
+		lastFlowPerSecond = (float) (kind().stats().flowPerRpm() * Math.abs(getSpeed()) * 20);
+	}
+
 	@Override
 	public void initialize() {
 		scan();

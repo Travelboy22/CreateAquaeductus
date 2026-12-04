@@ -35,6 +35,8 @@ adds the next section at the bottom end, in the right diagonal spot. Sneak to pl
 - **You can watch the water climb.** Brim-full pockets of water ride up the screw between its thin flights (best seen
   from the side) and up the chain pump's trough in front of each paddle, the rising buckets and noria pots are full and dripping, and the water pours out at
   the top.
+- **Ponder.** Hold the Ponder key (W) over any machine, section or aqueduct piece to watch a short scene of how to
+  build it, power it with Create rotation and pipe its water on. They are listed under the Aquaeductus Ponder tag.
 - **Engineer's Goggles** show each machine's status (working, needs rotation, not in water, too tall, outlet full),
   its lift, its flow and the fluid it carries.
 
@@ -146,7 +148,8 @@ TerraFirmaCraft (add `-PnoTfc` to leave TFC out).
 - the section item building the body;
 - the guide book recipe keeping its catalyst, and a milestone advancement completing.
 
-`python -I tools/genresources.py` regenerates the JSON resources (models, blockstates, tags, recipes, default values).
+`python -I tools/genresources.py` regenerates the JSON resources (models, blockstates, tags, recipes, default values,
+and the Ponder text from the scene code). `python -I tools/genponder.py` regenerates the Ponder scene structures.
 
 ## License
 
