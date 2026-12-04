@@ -32,8 +32,8 @@ adds the next section at the bottom end, in the right diagonal spot. Sneak to pl
 - **Noria.** Put the hub 3 blocks above **moving** water: a TFC river, or flowing water. The wheel's disc must be
   free of solid blocks. The pots empty at the top, 3 blocks above the hub, into a channel or tank beside the wheel on
   either side along the axle. Still water doesn't turn it.
-- **You can watch the water climb.** Pockets of water ride up the screw between its flights and up the chain pump's
-  trough in front of each paddle, the rising buckets and noria pots are full and dripping, and the water pours out at
+- **You can watch the water climb.** Brim-full pockets of water ride up the screw between its thin flights (best seen
+  from the side) and up the chain pump's trough in front of each paddle, the rising buckets and noria pots are full and dripping, and the water pours out at
   the top.
 - **Engineer's Goggles** show each machine's status (working, needs rotation, not in water, too tall, outlet full),
   its lift, its flow and the fluid it carries.
