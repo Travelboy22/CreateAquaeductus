@@ -60,7 +60,8 @@ public class LifterSegmentItem extends BlockItem {
 			if (!level.isInWorldBounds(next) || !(there.isAir() || there.canBeReplaced()))
 				return InteractionResult.FAIL;
 			if (!level.isClientSide) {
-				BlockState placed = LifterSegmentBlock.with(segment.defaultBlockState(), facing, nextUpper);
+				BlockState placed = com.simibubi.create.foundation.block.ProperWaterloggedBlock.withWater(level,
+					LifterSegmentBlock.with(segment.defaultBlockState(), facing, nextUpper), next);
 				level.setBlock(next, placed, 3);
 				SoundType sound = placed.getSoundType(level, next, player);
 				level.playSound(null, next, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2f, sound.getPitch() * 0.8f);

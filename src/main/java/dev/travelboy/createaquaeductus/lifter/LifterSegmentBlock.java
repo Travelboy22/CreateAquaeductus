@@ -1,5 +1,8 @@
 package dev.travelboy.createaquaeductus.lifter;
 
+import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -18,7 +21,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * moving parts (screw blades, paddles, buckets) along them.
  * FACING is the direction the water travels (towards the head); UPPER is the chain pump's upper or lower half-step.
  */
-public class LifterSegmentBlock extends HorizontalDirectionalBlock {
+public class LifterSegmentBlock extends HorizontalDirectionalBlock implements ProperWaterloggedBlock {
 	public static final BooleanProperty UPPER = BooleanProperty.create("upper");
 
 	private static final VoxelShape CORE = Block.box(2, 2, 2, 14, 14, 14);
@@ -31,19 +34,19 @@ public class LifterSegmentBlock extends HorizontalDirectionalBlock {
 	public LifterSegmentBlock(LifterKind kind, Properties props) {
 		super(props);
 		this.kind = kind;
-		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(UPPER, false));
+		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(UPPER, false).setValue(WATERLOGGED, false));
 	}
 
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, UPPER);
+		builder.add(FACING, UPPER, WATERLOGGED);
 	}
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
 		boolean upper = kind == LifterKind.CHAIN_PUMP && ctx.getClickLocation().y - ctx.getClickedPos().getY() > 0.5;
-		return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection()).setValue(UPPER, upper);
+		return withWater(defaultBlockState().setValue(FACING, ctx.getHorizontalDirection()).setValue(UPPER, upper), ctx);
 	}
 
 	@Override
@@ -62,5 +65,17 @@ public class LifterSegmentBlock extends HorizontalDirectionalBlock {
 
 	public static BlockState with(BlockState state, Direction facing, boolean upper) {
 		return state.setValue(BlockStateProperties.HORIZONTAL_FACING, facing).setValue(UPPER, upper);
+	}
+
+	@Override
+	public FluidState getFluidState(BlockState state) {
+		return fluidState(state);
+	}
+
+	@Override
+	public BlockState updateShape(BlockState state, Direction dir, BlockState neighbour, LevelAccessor level, BlockPos pos,
+			BlockPos neighbourPos) {
+		updateWater(level, state, pos);
+		return super.updateShape(state, dir, neighbour, level, pos, neighbourPos);
 	}
 }

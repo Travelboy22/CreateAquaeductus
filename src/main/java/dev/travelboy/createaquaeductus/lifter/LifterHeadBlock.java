@@ -4,6 +4,10 @@ import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
 
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
+import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -20,7 +24,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * The top of a lifter. FACING points the way the water comes out (into a channel, cistern or other tank). It takes
  * Create rotation: the screw through a shaft at its back, the chain pump and bucket chain through shafts at its sides.
  */
-public class LifterHeadBlock extends HorizontalKineticBlock implements IBE<LifterHeadBlockEntity> {
+public class LifterHeadBlock extends HorizontalKineticBlock implements IBE<LifterHeadBlockEntity>, ProperWaterloggedBlock {
 	private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 4, 16), Block.box(1, 4, 1, 15, 15, 15));
 
 	public final LifterKind kind;
@@ -28,11 +32,17 @@ public class LifterHeadBlock extends HorizontalKineticBlock implements IBE<Lifte
 	public LifterHeadBlock(LifterKind kind, Properties props) {
 		super(props);
 		this.kind = kind;
+		registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false));
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		super.createBlockStateDefinition(builder.add(WATERLOGGED));
 	}
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-		return defaultBlockState().setValue(HORIZONTAL_FACING, ctx.getHorizontalDirection());
+		return withWater(defaultBlockState().setValue(HORIZONTAL_FACING, ctx.getHorizontalDirection()), ctx);
 	}
 
 	@Override
@@ -58,5 +68,17 @@ public class LifterHeadBlock extends HorizontalKineticBlock implements IBE<Lifte
 	@Override
 	public BlockEntityType<? extends LifterHeadBlockEntity> getBlockEntityType() {
 		return AqBlockEntities.LIFTER_HEAD.get();
+	}
+
+	@Override
+	public FluidState getFluidState(BlockState state) {
+		return fluidState(state);
+	}
+
+	@Override
+	public BlockState updateShape(BlockState state, Direction dir, BlockState neighbour, LevelAccessor level, BlockPos pos,
+			BlockPos neighbourPos) {
+		updateWater(level, state, pos);
+		return super.updateShape(state, dir, neighbour, level, pos, neighbourPos);
 	}
 }

@@ -117,6 +117,8 @@ KubeJS 6: machine values through `ServerEvents.highPriorityData`, tags, and repl
 - Fills and drains any block with a NeoForge fluid handler: TFC barrels, Create tanks, basins and pipes, and other
   mods' tanks.
 - An outlet can also fill waterloggable blocks below it.
+- Lifter heads and sections, noria hubs and arches can stand in water: they are waterlogged and don't push the
+  water out.
 
 ## Building
 

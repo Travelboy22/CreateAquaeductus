@@ -3,6 +3,9 @@ package dev.travelboy.createaquaeductus.noria;
 import org.jetbrains.annotations.Nullable;
 
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
+import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -26,7 +29,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Place the hub 3 blocks above moving water (a TFC river or flowing water) with the wheel's disc free. The pots empty
  * at the top into a channel or tank beside the wheel, at hub height + 3, on either side along the axle.
  */
-public class NoriaBlock extends BaseEntityBlock {
+public class NoriaBlock extends BaseEntityBlock implements ProperWaterloggedBlock {
 	public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
 	public static final int RADIUS = 3;
 	private static final VoxelShape X = Block.box(0, 5, 5, 16, 11, 11);
@@ -34,19 +37,19 @@ public class NoriaBlock extends BaseEntityBlock {
 
 	public NoriaBlock(Properties props) {
 		super(props);
-		registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X));
+		registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X).setValue(WATERLOGGED, false));
 	}
 
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(AXIS);
+		builder.add(AXIS, WATERLOGGED);
 	}
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
 		// the wheel faces the player: the axle runs left-right
-		return defaultBlockState().setValue(AXIS, ctx.getHorizontalDirection().getClockWise().getAxis());
+		return withWater(defaultBlockState().setValue(AXIS, ctx.getHorizontalDirection().getClockWise().getAxis()), ctx);
 	}
 
 	@Override
@@ -70,5 +73,17 @@ public class NoriaBlock extends BaseEntityBlock {
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
 		return createTickerHelper(type, AqBlockEntities.NORIA.get(),
 			level.isClientSide ? NoriaBlockEntity::clientTick : NoriaBlockEntity::serverTick);
+	}
+
+	@Override
+	public FluidState getFluidState(BlockState state) {
+		return fluidState(state);
+	}
+
+	@Override
+	public BlockState updateShape(BlockState state, Direction dir, BlockState neighbour, LevelAccessor level, BlockPos pos,
+			BlockPos neighbourPos) {
+		updateWater(level, state, pos);
+		return super.updateShape(state, dir, neighbour, level, pos, neighbourPos);
 	}
 }
