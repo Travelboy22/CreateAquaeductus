@@ -1,0 +1,11 @@
+{
+  "values": [
+    "createaquaeductus:archimedes_screw",
+    "createaquaeductus:archimedes_screw_segment",
+    "createaquaeductus:chain_pump",
+    "createaquaeductus:chain_pump_segment",
+    "createaquaeductus:bucket_chain",
+    "createaquaeductus:bucket_chain_segment",
+    "createaquaeductus:noria"
+  ]
+}

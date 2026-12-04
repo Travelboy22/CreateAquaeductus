@@ -1,0 +1,239 @@
+package dev.travelboy.createaquaeductus.client;
+
+import java.util.List;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.simibubi.create.AllPartialModels;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
+
+import dev.travelboy.createaquaeductus.lifter.LifterHeadBlockEntity;
+import dev.travelboy.createaquaeductus.lifter.LifterKind;
+import net.createmod.catnip.animation.AnimationTickHolder;
+import net.createmod.catnip.render.CachedBuffers;
+import net.createmod.catnip.render.SuperByteBuffer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.fluids.FluidStack;
+
+/**
+ * Draws the moving parts of a lifter along its whole body: the screw's blades, the chain pump's paddles, the bucket
+ * chain's buckets, the drive shafts, and the water spilling out of the head.
+ */
+public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity> {
+	private static final int WHITE = 0xFFFFFFFF;
+	private static final float SQRT2 = (float) Math.sqrt(2);
+
+	public LifterRenderer(BlockEntityRendererProvider.Context ctx) {}
+
+	@Override
+	public void render(LifterHeadBlockEntity be, float partial, PoseStack ms, MultiBufferSource buffers, int light, int overlay) {
+		if (be.getLevel() == null)
+			return;
+		BlockState state = be.getBlockState();
+		LifterKind kind = be.kind();
+		Direction facing = be.facing();
+
+		// drive shafts
+		VertexConsumer solid = buffers.getBuffer(RenderType.solid());
+		for (Direction d : Direction.values())
+			if (kind.hasShaftTowards(facing, d)) {
+				SuperByteBuffer shaft = CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, d);
+				KineticBlockEntityRenderer.standardKineticRotationTransform(shaft, be, light).renderInto(ms, solid);
+			}
+
+		float time = AnimationTickHolder.getRenderTime(be.getLevel());
+		float degrees = time * be.getSpeed() * 0.3f;
+		VertexConsumer vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
+		List<BlockPos> body = be.body();
+
+		switch (kind) {
+			case ARCHIMEDES_SCREW -> renderScrew(be, ms, vc, facing, body, degrees % 360f);
+			// the chains always run the lifting way, whichever way the shaft turns
+			case CHAIN_PUMP -> renderChainPump(be, ms, vc, facing, body, Math.abs(degrees));
+			case BUCKET_CHAIN -> renderBucketChain(be, ms, vc, buffers, facing, body, Math.abs(degrees));
+		}
+
+		if (be.isPouring() && !be.shownFluid().isEmpty())
+			renderPour(be, ms, buffers, facing, light);
+	}
+
+	private static int lightAt(LifterHeadBlockEntity be, BlockPos pos) {
+		return LevelRenderer.getLightColor(be.getLevel(), pos);
+	}
+
+	/** Rotate so that +Z points from the head down the body: yaw towards the back, then pitch down by {@code pitch}. */
+	private static void alongBody(PoseStack ms, Direction facing, float pitchDegrees) {
+		ms.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+		ms.mulPose(Axis.XP.rotationDegrees(pitchDegrees));
+	}
+
+	private void renderScrew(LifterHeadBlockEntity be, PoseStack ms, VertexConsumer vc, Direction facing, List<BlockPos> body,
+			float degrees) {
+		TextureAtlasSprite wood = Draw.sprite("minecraft:block/stripped_spruce_log");
+		TextureAtlasSprite blade = Draw.sprite("minecraft:block/spruce_planks");
+		int n = body.size();
+		float length = (n + 0.5f) * SQRT2;
+		int light = lightAt(be, body.isEmpty() ? be.getBlockPos() : body.get(n / 2));
+		ms.pushPose();
+		ms.translate(0.5, 0.5, 0.5);
+		alongBody(ms, facing, 45);
+		// the screw turns the opposite way to the shaft seen from the back, which looks right from either side
+		ms.mulPose(Axis.ZP.rotationDegrees(degrees));
+		Draw.bar(ms, vc, wood, 0.1f, 0.1f, -0.35f, length, WHITE, light);
+		int steps = (int) (length * 10);
+		for (int i = 0; i < steps; i++) {
+			float z = i / 10f;
+			for (int flight = 0; flight < 2; flight++) {
+				ms.pushPose();
+				ms.mulPose(Axis.ZP.rotationDegrees(z * 360f + flight * 180f));
+				Draw.box(ms, vc, blade, 0.1f, -0.03f, z - 0.055f, 0.42f, 0.03f, z + 0.055f, WHITE, light);
+				ms.popPose();
+			}
+		}
+		ms.popPose();
+	}
+
+	private void renderChainPump(LifterHeadBlockEntity be, PoseStack ms, VertexConsumer vc, Direction facing, List<BlockPos> body,
+			float degrees) {
+		TextureAtlasSprite board = Draw.sprite("minecraft:block/spruce_planks");
+		TextureAtlasSprite chain = Draw.sprite("minecraft:block/stripped_dark_oak_log");
+		TextureAtlasSprite hub = Draw.sprite("minecraft:block/stripped_spruce_log");
+		int n = body.size();
+		int light = lightAt(be, body.isEmpty() ? be.getBlockPos() : body.get(n / 2));
+		float pitch = (float) Math.toDegrees(Math.atan(0.5));
+		float length = n * (float) Math.sqrt(5) / 2f;
+		float sprocketR = 0.3f;
+		float travel = (float) Math.toRadians(degrees) * sprocketR;
+		float spacing = 0.5f;
+		float phase = ((travel % spacing) + spacing) % spacing;
+
+		// sprocket at the head, turning about the cross axis
+		ms.pushPose();
+		ms.translate(0.5, 0.5, 0.5);
+		ms.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+		ms.pushPose();
+		ms.mulPose(Axis.XP.rotationDegrees(-degrees));
+		for (int k = 0; k < 4; k++) {
+			ms.mulPose(Axis.XP.rotationDegrees(45));
+			Draw.box(ms, vc, hub, -0.2f, -0.05f, -sprocketR, 0.2f, 0.05f, sprocketR, WHITE, light);
+		}
+		ms.popPose();
+		ms.popPose();
+
+		// the trough line starts at the back face of the head, half a block up, and falls 1 in 2
+		ms.pushPose();
+		ms.translate(0.5, 0.5, 0.5);
+		alongBody(ms, facing, pitch);
+		ms.translate(0, 0, 0.5f);
+		// carrying run (in the trough) moves up = towards -z; return run above it moves down
+		for (int run = 0; run < 2; run++) {
+			float lift = run == 0 ? -0.18f : 0.32f;
+			Draw.box(ms, vc, chain, -0.04f, lift - 0.02f, -0.5f, 0.04f, lift + 0.02f, length, WHITE, light);
+			for (float z = (run == 0 ? spacing - phase : phase); z < length; z += spacing) {
+				float zz = z;
+				if (zz < -0.4f)
+					continue;
+				Draw.box(ms, vc, board, -0.34f, lift - (run == 0 ? 0.16f : 0.12f), zz - 0.03f, 0.34f, lift + (run == 0 ? 0.16f : 0.12f),
+					zz + 0.03f, WHITE, light);
+			}
+		}
+		ms.popPose();
+	}
+
+	private void renderBucketChain(LifterHeadBlockEntity be, PoseStack ms, VertexConsumer vc, MultiBufferSource buffers,
+			Direction facing, List<BlockPos> body, float degrees) {
+		TextureAtlasSprite rope = Draw.sprite("minecraft:block/chain");
+		TextureAtlasSprite drum = Draw.sprite("minecraft:block/stripped_spruce_log");
+		TextureAtlasSprite bucketSide = Draw.sprite("minecraft:block/spruce_planks");
+		TextureAtlasSprite hoop = Draw.sprite("minecraft:block/iron_block");
+		int n = body.size();
+		int light = lightAt(be, be.getBlockPos());
+		float drumR = 0.32f;
+		float travel = (float) Math.toRadians(degrees) * drumR;
+		float spacing = 1f;
+		float phase = ((travel % spacing) + spacing) % spacing;
+		boolean full = !be.shownFluid().isEmpty() && be.status() == LifterHeadBlockEntity.Status.WORKING;
+
+		ms.pushPose();
+		ms.translate(0.5, 0.5, 0.5);
+		ms.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+		// now +z = back, -z = front (towards the outlet). Drum about the x axis.
+		ms.pushPose();
+		ms.mulPose(Axis.XP.rotationDegrees(degrees));
+		for (int k = 0; k < 4; k++) {
+			ms.mulPose(Axis.XP.rotationDegrees(45));
+			Draw.box(ms, vc, drum, -0.3f, -0.08f, -drumR, 0.3f, 0.08f, drumR, WHITE, light);
+		}
+		ms.popPose();
+
+		float bottom = -(n + 0.2f);
+		// chains: front run going up, back run going down
+		for (int side = 0; side < 2; side++) {
+			float z = side == 0 ? -drumR : drumR;
+			for (float x : new float[] { -0.22f, 0.22f })
+				Draw.box(ms, vc, rope, x - 0.02f, bottom, z - 0.02f, x + 0.02f, 0, z + 0.02f, WHITE, light);
+		}
+		VertexConsumer water = full ? buffers.getBuffer(Sheets.translucentCullBlockSheet()) : null;
+		FluidStack fluid = be.shownFluid();
+		for (float y = -(spacing - phase); y > bottom; y -= spacing) {
+			// rising, full buckets in front
+			bucket(ms, vc, bucketSide, hoop, 0, y, -drumR - 0.18f, light);
+			if (water != null) {
+				int tint = Draw.tint(fluid, be.getLevel(), be.getBlockPos());
+				Draw.surface(ms, water, Draw.still(fluid), -0.16f, -drumR - 0.34f, 0.16f, -drumR - 0.02f, y + 0.1f, tint, light);
+			}
+		}
+		for (float y = -phase; y > bottom; y -= spacing)
+			bucket(ms, vc, bucketSide, hoop, 0, y, drumR + 0.18f, light);
+		ms.popPose();
+	}
+
+	private static void bucket(PoseStack ms, VertexConsumer vc, TextureAtlasSprite side, TextureAtlasSprite hoop, float x, float y,
+			float z, int light) {
+		Draw.box(ms, vc, side, x - 0.18f, y - 0.14f, z - 0.17f, x + 0.18f, y + 0.12f, z + 0.17f, WHITE, light);
+		Draw.box(ms, vc, hoop, x - 0.19f, y + 0.02f, z - 0.18f, x + 0.19f, y + 0.06f, z + 0.18f, WHITE, light);
+	}
+
+	private void renderPour(LifterHeadBlockEntity be, PoseStack ms, MultiBufferSource buffers, Direction facing, int light) {
+		FluidStack fluid = be.shownFluid();
+		VertexConsumer vc = buffers.getBuffer(Sheets.translucentCullBlockSheet());
+		TextureAtlasSprite flow = Draw.flowing(fluid);
+		int tint = Draw.tint(fluid, be.getLevel(), be.getBlockPos());
+		ms.pushPose();
+		ms.translate(0.5, 0, 0.5);
+		ms.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+		// a sheet of water leaving the front spout (front = -z) and falling into the channel
+		Draw.box(ms, vc, flow, -0.2f, 0.32f, -0.75f, 0.2f, 0.62f, -0.45f, tint, light);
+		ms.popPose();
+	}
+
+	@Override
+	public boolean shouldRenderOffScreen(LifterHeadBlockEntity be) {
+		return true;
+	}
+
+	@Override
+	public int getViewDistance() {
+		return 96;
+	}
+
+	@Override
+	public AABB getRenderBoundingBox(LifterHeadBlockEntity be) {
+		BlockPos pos = be.getBlockPos();
+		AABB box = new AABB(pos).inflate(1);
+		for (BlockPos p : be.body())
+			box = box.minmax(new AABB(p).inflate(1));
+		return box;
+	}
+}

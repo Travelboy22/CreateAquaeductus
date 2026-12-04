@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "tfc"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "L",
+    "S",
+    "L"
+  ],
+  "key": {
+    "L": {
+      "tag": "createaquaeductus:ingredients/lumber"
+    },
+    "S": {
+      "tag": "createaquaeductus:ingredients/bronze_sheets"
+    }
+  },
+  "result": {
+    "id": "createaquaeductus:archimedes_screw_segment",
+    "count": 2
+  }
+}

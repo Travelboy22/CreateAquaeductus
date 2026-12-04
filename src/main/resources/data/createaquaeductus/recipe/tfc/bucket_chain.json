@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "tfc"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "CAC",
+    "LBL"
+  ],
+  "key": {
+    "C": {
+      "tag": "createaquaeductus:ingredients/lifter_chains"
+    },
+    "A": {
+      "tag": "createaquaeductus:ingredients/axles"
+    },
+    "L": {
+      "tag": "createaquaeductus:ingredients/lumber"
+    },
+    "B": {
+      "tag": "createaquaeductus:ingredients/lifter_buckets"
+    }
+  },
+  "result": {
+    "id": "createaquaeductus:bucket_chain",
+    "count": 1
+  }
+}

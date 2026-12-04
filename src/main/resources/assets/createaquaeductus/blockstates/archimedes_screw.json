@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "createaquaeductus:block/archimedes_screw",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "createaquaeductus:block/archimedes_screw",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "createaquaeductus:block/archimedes_screw",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "createaquaeductus:block/archimedes_screw",
+      "y": 270
+    }
+  }
+}

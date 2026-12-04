@@ -1,0 +1,49 @@
+package dev.travelboy.createaquaeductus;
+
+import org.slf4j.Logger;
+
+import com.mojang.logging.LogUtils;
+import com.simibubi.create.api.stress.BlockStressValues;
+
+import dev.travelboy.createaquaeductus.client.AqClient;
+import dev.travelboy.createaquaeductus.data.AqStats;
+import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
+import dev.travelboy.createaquaeductus.registry.AqBlocks;
+import dev.travelboy.createaquaeductus.registry.AqCreativeTab;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.NeoForge;
+
+@Mod(CreateAquaeductus.MOD_ID)
+public class CreateAquaeductus {
+	public static final String MOD_ID = "createaquaeductus";
+	public static final Logger LOGGER = LogUtils.getLogger();
+
+	public CreateAquaeductus(IEventBus modBus, ModContainer container) {
+		AqBlocks.BLOCKS.register(modBus);
+		AqBlocks.ITEMS.register(modBus);
+		AqBlockEntities.TYPES.register(modBus);
+		AqCreativeTab.TABS.register(modBus);
+		modBus.addListener(AqBlockEntities::registerCapabilities);
+		modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(CreateAquaeductus::registerStress));
+		NeoForge.EVENT_BUS.addListener(AqStats::onAddReloadListeners);
+
+		if (FMLEnvironment.dist.isClient())
+			AqClient.init(modBus);
+	}
+
+	/** Base stress (per RPM) shown in Create's item tooltips; the real impact grows with the lift height. */
+	private static void registerStress() {
+		BlockStressValues.IMPACTS.register(AqBlocks.ARCHIMEDES_SCREW.get(), () -> AqStats.screw().stressPerBlock());
+		BlockStressValues.IMPACTS.register(AqBlocks.CHAIN_PUMP.get(), () -> AqStats.chainPump().stressPerBlock());
+		BlockStressValues.IMPACTS.register(AqBlocks.BUCKET_CHAIN.get(), () -> AqStats.bucketChain().stressPerBlock());
+	}
+
+	public static ResourceLocation id(String path) {
+		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+	}
+}

@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "tfc:metal/sheet/bronze",
+      "required": false
+    },
+    {
+      "id": "tfc:metal/sheet/bismuth_bronze",
+      "required": false
+    },
+    {
+      "id": "tfc:metal/sheet/black_bronze",
+      "required": false
+    }
+  ]
+}

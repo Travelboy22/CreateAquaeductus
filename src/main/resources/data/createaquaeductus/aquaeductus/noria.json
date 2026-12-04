@@ -1,0 +1,6 @@
+{
+  "flow": 10,
+  "min_current_blocks": 1,
+  "rpm": 2,
+  "drain_world_water": false
+}

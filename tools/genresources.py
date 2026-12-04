@@ -1,0 +1,334 @@
+"""Generates the mod's JSON resources (blockstates, models, loot tables, tags, recipes, default machine values, lang).
+
+Run from the project folder:  python -I tools/genresources.py
+Hand-written files are not touched; everything this script writes is listed in GENERATED below.
+"""
+import json
+import math
+import os
+import sys
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources')
+MOD = 'createaquaeductus'
+A = os.path.join(ROOT, 'assets', MOD)
+D = os.path.join(ROOT, 'data', MOD)
+
+
+def write(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(obj, f, indent=2)
+        f.write('\n')
+
+
+def model(name, obj):
+    write(os.path.join(A, 'models', 'block', name + '.json'), obj)
+
+
+def item_model(name, parent):
+    write(os.path.join(A, 'models', 'item', name + '.json'), {'parent': parent})
+
+
+def blockstate(name, obj):
+    write(os.path.join(A, 'blockstates', name + '.json'), obj)
+
+
+def el(frm, to, tex, rot=None, faces=None, shade=True):
+    faces = faces or ['north', 'south', 'east', 'west', 'up', 'down']
+    e = {'from': frm, 'to': to, 'faces': {f: {'texture': tex} for f in faces}}
+    if rot:
+        e['rotation'] = rot
+    if not shade:
+        e['shade'] = False
+    return e
+
+
+FACING_Y = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
+WOOD = 'minecraft:block/spruce_planks'
+LOG = 'minecraft:block/stripped_spruce_log'
+DARK = 'minecraft:block/stripped_dark_oak_log'
+STONE = 'minecraft:block/smooth_stone'
+BRICK = 'minecraft:block/stone_bricks'
+COPPER = 'minecraft:block/copper_block'
+
+# ---------------------------------------------------------------- lifter heads
+def head_model(name, extra, frame_tex):
+    elements = [
+        el([0, 0, 0], [16, 4, 16], '#frame'),
+        el([1, 4, 1], [3, 15, 3], '#post'), el([13, 4, 1], [15, 15, 3], '#post'),
+        el([1, 4, 13], [3, 15, 15], '#post'), el([13, 4, 13], [15, 15, 15], '#post'),
+        el([1, 13, 1], [15, 15, 3], '#post'), el([1, 13, 13], [15, 15, 15], '#post'),
+        # the spout at the front (north = facing): a little trough sticking out
+        el([5, 6, -3], [11, 7, 2], '#spout'), el([4, 6, -3], [5, 9, 2], '#spout'), el([11, 6, -3], [12, 9, 2], '#spout'),
+    ] + extra
+    model(name, {'parent': 'minecraft:block/block', 'textures': {'particle': frame_tex, 'frame': frame_tex, 'post': LOG,
+                                                                  'spout': WOOD}, 'elements': elements})
+
+
+head_model('archimedes_screw', [], WOOD)
+head_model('chain_pump', [], WOOD)
+head_model('bucket_chain', [el([0, 15, 0], [16, 16, 16], '#frame', faces=['up', 'down', 'north', 'south', 'east', 'west'])], LOG)
+for name in ('archimedes_screw', 'chain_pump', 'bucket_chain'):
+    blockstate(name, {'variants': {f'facing={f}': {'model': f'{MOD}:block/{name}', 'y': y} for f, y in FACING_Y.items()}})
+    item_model(name, f'{MOD}:block/{name}')
+
+# ---------------------------------------------------------------- segments
+# Archimedes screw: an open wooden trough tilted 45 degrees, rising to the north (the head's side)
+rot45 = {'origin': [8, 8, 8], 'axis': 'x', 'angle': 45}
+screw = [
+    el([2, 1, -3.3], [14, 2, 19.3], '#t', rot45),
+    el([1, 1, -3.3], [2, 9, 19.3], '#t', rot45),
+    el([14, 1, -3.3], [15, 9, 19.3], '#t', rot45),
+]
+model('archimedes_screw_segment', {'parent': 'minecraft:block/block', 'textures': {'particle': WOOD, 't': WOOD},
+                                   'elements': screw})
+
+# Chain pump: a stepped wooden trough falling 8 pixels across the block (two half-step variants)
+def chain_trough(base):
+    els = []
+    for i in range(4):
+        z0, z1 = i * 4, i * 4 + 4
+        floor = base + 8 - (i + 1) * 2
+        els.append(el([2, floor, z0], [14, floor + 1, z1], '#t'))
+        els.append(el([1, floor, z0], [2, floor + 6, z1], '#t'))
+        els.append(el([14, floor, z0], [15, floor + 6, z1], '#t'))
+    return els
+
+
+model('chain_pump_segment_lower', {'parent': 'minecraft:block/block', 'textures': {'particle': WOOD, 't': WOOD},
+                                   'elements': chain_trough(0)})
+model('chain_pump_segment_upper', {'parent': 'minecraft:block/block', 'textures': {'particle': WOOD, 't': WOOD},
+                                   'elements': chain_trough(8)})
+
+# Bucket chain: a timber shaft frame
+frame = [el([1, 0, 1], [3, 16, 3], '#p'), el([13, 0, 1], [15, 16, 3], '#p'), el([1, 0, 13], [3, 16, 15], '#p'),
+         el([13, 0, 13], [15, 16, 15], '#p'), el([3, 7, 1], [13, 9, 2], '#p'), el([3, 7, 14], [13, 9, 15], '#p')]
+model('bucket_chain_segment', {'parent': 'minecraft:block/block', 'textures': {'particle': LOG, 'p': LOG}, 'elements': frame})
+
+for name in ('archimedes_screw_segment', 'bucket_chain_segment'):
+    blockstate(name, {'variants': {f'facing={f},upper={u}': {'model': f'{MOD}:block/{name}', 'y': y}
+                                   for f, y in FACING_Y.items() for u in ('false', 'true')}})
+    item_model(name, f'{MOD}:block/{name}')
+blockstate('chain_pump_segment', {'variants': {
+    f'facing={f},upper={u}': {'model': f'{MOD}:block/chain_pump_segment_{"upper" if u == "true" else "lower"}', 'y': y}
+    for f, y in FACING_Y.items() for u in ('false', 'true')}})
+item_model('chain_pump_segment', f'{MOD}:block/chain_pump_segment_lower')
+
+# ---------------------------------------------------------------- noria hub (axle along x)
+model('noria', {'parent': 'minecraft:block/block', 'textures': {'particle': LOG, 'a': LOG, 'b': DARK},
+                'elements': [el([0, 5, 5], [16, 11, 11], '#a'), el([6, 3, 3], [10, 13, 13], '#b')]})
+blockstate('noria', {'variants': {'axis=x': {'model': f'{MOD}:block/noria'}, 'axis=z': {'model': f'{MOD}:block/noria', 'y': 90}}})
+write(os.path.join(A, 'models', 'item', 'noria.json'), {
+    'parent': f'{MOD}:block/noria',
+    'display': {'gui': {'rotation': [30, 45, 0], 'scale': [0.625, 0.625, 0.625]}}})
+
+# ---------------------------------------------------------------- aqueduct channel / outlet
+def channel_models(prefix, tex, outlet):
+    floor = [el([0, 0, 0], [16, 4, 16], '#s')]
+    if outlet:
+        floor = [el([0, 0, 0], [16, 4, 6], '#s'), el([0, 0, 10], [16, 4, 16], '#s'), el([0, 0, 6], [6, 4, 10], '#s'),
+                 el([10, 0, 6], [16, 4, 10], '#s'),
+                 # bronze spout under the hole
+                 el([6, -3, 6], [10, 0, 7], '#c'), el([6, -3, 9], [10, 0, 10], '#c'), el([6, -3, 7], [7, 0, 9], '#c'),
+                 el([9, -3, 7], [10, 0, 9], '#c')]
+    model(prefix + '_floor', {'parent': 'minecraft:block/block', 'textures': {'particle': tex, 's': tex, 'c': COPPER},
+                              'elements': floor + [el([0, 4, 0], [3, 14, 3], '#s'), el([13, 4, 0], [16, 14, 3], '#s'),
+                                                   el([0, 4, 13], [3, 14, 16], '#s'), el([13, 4, 13], [16, 14, 16], '#s')]})
+    model(prefix + '_wall', {'parent': 'minecraft:block/block', 'textures': {'particle': tex, 's': tex},
+                             'elements': [el([3, 4, 0], [13, 14, 3], '#s')]})
+    parts = [{'apply': {'model': f'{MOD}:block/{prefix}_floor'}}]
+    for f, y in FACING_Y.items():
+        parts.append({'when': {f: 'false'}, 'apply': {'model': f'{MOD}:block/{prefix}_wall', 'y': y, 'uvlock': True}})
+    return parts
+
+
+blockstate('aqueduct_channel', {'multipart': channel_models('aqueduct_channel', STONE, False)})
+blockstate('aqueduct_outlet', {'multipart': channel_models('aqueduct_outlet', STONE, True)})
+for name in ('aqueduct_channel', 'aqueduct_outlet'):
+    model(name + '_item', {'parent': f'{MOD}:block/{name}_floor', 'textures': {'s': STONE},
+                           'elements': json.load(open(os.path.join(A, 'models', 'block', name + '_floor.json')))['elements']
+                           + [el([3, 4, 13], [13, 14, 16], '#s'), el([3, 4, 0], [13, 14, 3], '#s')]})
+    item_model(name, f'{MOD}:block/{name}_item')
+
+# ---------------------------------------------------------------- cistern
+model('cistern', {'parent': 'minecraft:block/block', 'textures': {'particle': BRICK, 's': BRICK},
+                  'elements': [el([0, 0, 0], [16, 2, 16], '#s'), el([0, 2, 0], [16, 16, 2], '#s'), el([0, 2, 14], [16, 16, 16], '#s'),
+                               el([0, 2, 2], [2, 16, 14], '#s'), el([14, 2, 2], [16, 16, 14], '#s')]})
+blockstate('cistern', {'variants': {'': {'model': f'{MOD}:block/cistern'}}})
+item_model('cistern', f'{MOD}:block/cistern')
+
+# ---------------------------------------------------------------- arch (same profile as ArchBlock.underside)
+def underside(shape, c):
+    u = c * 2 + 1
+    if shape == 'single':
+        return round(math.sqrt(max(0, 64 - (u - 8) ** 2)))
+    if shape == 'left':
+        return round(min(12, math.sqrt(max(0, 256 - (16 - u) ** 2))))
+    return round(min(12, math.sqrt(max(0, 256 - u * u))))
+
+
+for shape in ('single', 'left', 'right'):
+    els = [el([c * 2, underside(shape, c), 0], [c * 2 + 2, 16, 16], '#s') for c in range(8)]
+    model(f'aqueduct_arch_{shape}', {'parent': 'minecraft:block/block', 'textures': {'particle': BRICK, 's': BRICK}, 'elements': els})
+blockstate('aqueduct_arch', {'variants': {f'axis={a},shape={s}': ({'model': f'{MOD}:block/aqueduct_arch_{s}'} if a == 'x' else
+                                                                  {'model': f'{MOD}:block/aqueduct_arch_{ {"single": "single", "left": "right", "right": "left"}[s]}', 'y': 90})
+                                          for a in ('x', 'z') for s in ('single', 'left', 'right')}})
+item_model('aqueduct_arch', f'{MOD}:block/aqueduct_arch_single')
+
+# ---------------------------------------------------------------- loot tables
+BLOCKS = ['archimedes_screw', 'archimedes_screw_segment', 'chain_pump', 'chain_pump_segment', 'bucket_chain',
+          'bucket_chain_segment', 'noria', 'aqueduct_channel', 'aqueduct_outlet', 'cistern', 'aqueduct_arch']
+for b in BLOCKS:
+    write(os.path.join(D, 'loot_table', 'blocks', b + '.json'), {
+        'type': 'minecraft:block',
+        'pools': [{'rolls': 1, 'bonus_rolls': 0, 'entries': [{'type': 'minecraft:item', 'name': f'{MOD}:{b}'}],
+                   'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+
+# ---------------------------------------------------------------- tags
+WOODEN = ['archimedes_screw', 'archimedes_screw_segment', 'chain_pump', 'chain_pump_segment', 'bucket_chain',
+          'bucket_chain_segment', 'noria']
+STONEY = ['aqueduct_channel', 'aqueduct_outlet', 'cistern', 'aqueduct_arch']
+write(os.path.join(ROOT, 'data', 'minecraft', 'tags', 'block', 'mineable', 'axe.json'), {'values': [f'{MOD}:{b}' for b in WOODEN]})
+write(os.path.join(ROOT, 'data', 'minecraft', 'tags', 'block', 'mineable', 'pickaxe.json'), {'values': [f'{MOD}:{b}' for b in STONEY]})
+write(os.path.join(ROOT, 'data', 'create', 'tags', 'block', 'wrench_pickup.json'),
+      {'values': [f'{MOD}:{b}' for b in WOODEN]})
+
+
+def opt(i):
+    return {'id': i, 'required': False}
+
+
+write(os.path.join(D, 'tags', 'fluid', 'liftable.json'), {'values': [
+    'minecraft:water', 'minecraft:flowing_water', opt('tfc:river_water'), opt('tfc:salt_water'), opt('tfc:flowing_salt_water'),
+    opt('tfc:spring_water'), opt('tfc:flowing_spring_water')]})
+write(os.path.join(D, 'tags', 'fluid', 'not_from_world.json'), {'values': []})
+
+LIFTERS = ['archimedes_screw', 'chain_pump', 'bucket_chain']
+SEGMENTS = [n + '_segment' for n in LIFTERS]
+for kind in ('item', 'block'):
+    write(os.path.join(D, 'tags', kind, 'lifters.json'), {'values': [f'{MOD}:{b}' for b in LIFTERS + ['noria']]})
+    write(os.path.join(D, 'tags', kind, 'lifter_segments.json'), {'values': [f'{MOD}:{b}' for b in SEGMENTS]})
+    write(os.path.join(D, 'tags', kind, 'aqueduct_parts.json'), {'values': [f'{MOD}:{b}' for b in STONEY]})
+
+ROCKS = ['granite', 'diorite', 'gabbro', 'shale', 'claystone', 'limestone', 'conglomerate', 'dolomite', 'chert', 'chalk',
+         'rhyolite', 'basalt', 'andesite', 'dacite', 'quartzite', 'slate', 'phyllite', 'schist', 'gneiss', 'marble']
+# Ingredient tags for the TerraFirmaCraft recipes. Packs can swap ingredients by editing a tag (datapack or KubeJS
+# ServerEvents.tags) instead of rewriting the recipes.
+ING = {
+    'aqueduct_bricks': [opt(f'tfc:brick/{r}') for r in ROCKS],
+    'mortar': [opt('tfc:mortar')],
+    'lumber': [opt('#tfc:lumber')],
+    'bronze_sheets': [opt('tfc:metal/sheet/bronze'), opt('tfc:metal/sheet/bismuth_bronze'), opt('tfc:metal/sheet/black_bronze')],
+    'copper_sheets': [opt('tfc:metal/sheet/copper')],
+    'axles': [opt('#tfc:axles')],
+    'lifter_chains': [opt('tfc:metal/chain/wrought_iron'), opt('tfc:metal/chain/steel')],
+    'lifter_buckets': [opt('tfc:wooden_bucket')],
+    'noria_pots': [opt('tfc:ceramic/pot')],
+    'ropes': [opt('tfc:jute_fiber')],
+}
+for name, values in ING.items():
+    write(os.path.join(D, 'tags', 'item', 'ingredients', name + '.json'), {'values': values})
+
+# ---------------------------------------------------------------- recipes
+# Two sets: recipe/tfc/* (loaded with TerraFirmaCraft, using the ingredient tags above) and recipe/vanilla/* (loaded
+# without it, using vanilla and Create items).
+TFC = [{'type': 'neoforge:mod_loaded', 'modid': 'tfc'}]
+NO_TFC = [{'type': 'neoforge:not', 'value': {'type': 'neoforge:mod_loaded', 'modid': 'tfc'}}]
+
+
+def ing(v):
+    if isinstance(v, dict):
+        return v
+    if v.startswith('#'):
+        return {'tag': v[1:]}
+    if ':' in v:
+        return {'item': v}
+    return {'tag': f'{MOD}:ingredients/{v}'}
+
+
+def shaped(folder, cond, name, pattern, key, count=1):
+    write(os.path.join(D, 'recipe', folder, name + '.json'), {
+        'neoforge:conditions': cond,
+        'type': 'minecraft:crafting_shaped', 'category': 'building', 'pattern': pattern,
+        'key': {k: ing(v) for k, v in key.items()},
+        'result': {'id': f'{MOD}:{name}', 'count': count}})
+
+
+def shapeless(folder, cond, name, ings, count=1):
+    write(os.path.join(D, 'recipe', folder, name + '.json'), {
+        'neoforge:conditions': cond,
+        'type': 'minecraft:crafting_shapeless', 'category': 'building',
+        'ingredients': [ing(i) for i in ings],
+        'result': {'id': f'{MOD}:{name}', 'count': count}})
+
+
+# TFC. Aqueduct parts and the noria: bronze age, no Create needed.
+shaped('tfc', TFC, 'aqueduct_channel', ['BMB', 'BBB'], {'B': 'aqueduct_bricks', 'M': 'mortar'}, 4)
+shapeless('tfc', TFC, 'aqueduct_outlet', [f'{MOD}:aqueduct_channel', 'copper_sheets'])
+shaped('tfc', TFC, 'cistern', ['B B', 'BMB', 'BBB'], {'B': 'aqueduct_bricks', 'M': 'mortar'})
+shaped('tfc', TFC, 'aqueduct_arch', ['BMB', 'B B'], {'B': 'aqueduct_bricks', 'M': 'mortar'}, 4)
+shaped('tfc', TFC, 'noria', ['PLP', 'LAL', 'PLP'], {'P': 'noria_pots', 'L': 'lumber', 'A': 'axles'})
+# Screw and chain pump: wood and bronze. Bucket chain: wrought iron chain and wooden buckets.
+shaped('tfc', TFC, 'archimedes_screw', ['LSL', 'LAL'], {'L': 'lumber', 'S': 'bronze_sheets', 'A': 'axles'})
+shaped('tfc', TFC, 'archimedes_screw_segment', ['L', 'S', 'L'], {'L': 'lumber', 'S': 'bronze_sheets'}, 2)
+shaped('tfc', TFC, 'chain_pump', ['LRL', 'SAS'], {'L': 'lumber', 'R': 'ropes', 'S': 'bronze_sheets', 'A': 'axles'})
+shaped('tfc', TFC, 'chain_pump_segment', ['L L', 'LRL'], {'L': 'lumber', 'R': 'ropes'}, 4)
+shaped('tfc', TFC, 'bucket_chain', ['CAC', 'LBL'], {'C': 'lifter_chains', 'A': 'axles', 'L': 'lumber', 'B': 'lifter_buckets'})
+shaped('tfc', TFC, 'bucket_chain_segment', ['C', 'B', 'C'], {'C': 'lifter_chains', 'B': 'lifter_buckets'}, 2)
+
+# Without TFC
+shaped('vanilla', NO_TFC, 'aqueduct_channel', ['S S', 'SSS'], {'S': 'minecraft:stone_bricks'}, 4)
+shapeless('vanilla', NO_TFC, 'aqueduct_outlet', [f'{MOD}:aqueduct_channel', 'minecraft:copper_ingot'])
+shaped('vanilla', NO_TFC, 'cistern', ['S S', 'S S', 'SSS'], {'S': 'minecraft:stone_bricks'})
+shaped('vanilla', NO_TFC, 'aqueduct_arch', ['SSS', 'S S'], {'S': 'minecraft:stone_bricks'}, 4)
+shaped('vanilla', NO_TFC, 'noria', ['PLP', 'LAL', 'PLP'], {'P': 'minecraft:flower_pot', 'L': '#minecraft:planks', 'A': 'create:shaft'})
+shaped('vanilla', NO_TFC, 'archimedes_screw', ['LSL', 'LAL'], {'L': '#minecraft:planks', 'S': 'minecraft:copper_ingot', 'A': 'create:shaft'})
+shaped('vanilla', NO_TFC, 'archimedes_screw_segment', ['L', 'S', 'L'], {'L': '#minecraft:planks', 'S': 'minecraft:copper_ingot'}, 2)
+shaped('vanilla', NO_TFC, 'chain_pump', ['LRL', 'SAS'], {'L': '#minecraft:planks', 'R': 'minecraft:string', 'S': 'minecraft:copper_ingot', 'A': 'create:shaft'})
+shaped('vanilla', NO_TFC, 'chain_pump_segment', ['L L', 'LRL'], {'L': '#minecraft:planks', 'R': 'minecraft:string'}, 4)
+shaped('vanilla', NO_TFC, 'bucket_chain', ['CAC', 'LBL'], {'C': 'minecraft:chain', 'A': 'create:shaft', 'L': '#minecraft:planks', 'B': 'minecraft:bucket'})
+shaped('vanilla', NO_TFC, 'bucket_chain_segment', ['C', 'B', 'C'], {'C': 'minecraft:chain', 'B': 'minecraft:bucket'}, 2)
+
+# ---------------------------------------------------------------- default machine values (packs override these files)
+write(os.path.join(D, 'aquaeductus', 'archimedes_screw.json'),
+      {'max_lift': 6, 'flow_per_rpm': 2.0, 'stress_per_block': 1.0, 'min_water_blocks': 2, 'drain_world_water': False})
+write(os.path.join(D, 'aquaeductus', 'chain_pump.json'),
+      {'max_lift': 8, 'flow_per_rpm': 1.25, 'stress_per_block': 1.0, 'min_water_blocks': 2, 'drain_world_water': False})
+write(os.path.join(D, 'aquaeductus', 'bucket_chain.json'),
+      {'max_lift': 16, 'flow_per_rpm': 0.5, 'stress_per_block': 1.5, 'min_water_blocks': 2, 'drain_world_water': False})
+write(os.path.join(D, 'aquaeductus', 'noria.json'), {'flow': 10, 'min_current_blocks': 1, 'rpm': 2, 'drain_world_water': False})
+write(os.path.join(D, 'aquaeductus', 'aqueduct.json'),
+      {'max_level_run': 32, 'channel_capacity': 1000, 'transfer_rate': 100, 'outlet_pour_rate': 100,
+       'outlet_places_sources': True, 'cistern_capacity': 8000})
+
+# ---------------------------------------------------------------- lang
+LANG = {
+    'itemGroup.createaquaeductus': 'Create: Aquaeductus',
+    'block.createaquaeductus.archimedes_screw': 'Archimedes Screw',
+    'block.createaquaeductus.archimedes_screw_segment': 'Archimedes Screw Section',
+    'block.createaquaeductus.chain_pump': 'Chain Pump',
+    'block.createaquaeductus.chain_pump_segment': 'Chain Pump Trough',
+    'block.createaquaeductus.bucket_chain': 'Bucket Chain',
+    'block.createaquaeductus.bucket_chain_segment': 'Bucket Chain Shaft',
+    'block.createaquaeductus.noria': 'Noria',
+    'block.createaquaeductus.aqueduct_channel': 'Aqueduct Channel',
+    'block.createaquaeductus.aqueduct_outlet': 'Aqueduct Outlet',
+    'block.createaquaeductus.cistern': 'Cistern',
+    'block.createaquaeductus.aqueduct_arch': 'Aqueduct Arch',
+    'createaquaeductus.status.working': 'Lifting water',
+    'createaquaeductus.status.no_rotation': 'Needs rotation',
+    'createaquaeductus.status.no_body': 'No sections below the head',
+    'createaquaeductus.status.too_tall': 'Too tall for one stage',
+    'createaquaeductus.status.no_water': 'The bottom end is not in water',
+    'createaquaeductus.status.no_outlet': 'Nothing in front to pour into',
+    'createaquaeductus.status.overstressed': 'Overstressed',
+    'createaquaeductus.noria.turning': 'Turning in the current',
+    'createaquaeductus.noria.no_current': 'Needs moving water 3 blocks below the hub',
+    'createaquaeductus.noria.blocked': 'The wheel is blocked',
+    'createaquaeductus.noria.no_outlet': 'No channel or tank beside the top of the wheel',
+    'createaquaeductus.goggles.lift': 'Lift: %s blocks',
+    'createaquaeductus.goggles.flow': 'Flow: %s mB/s',
+    'createaquaeductus.tooltip.lifter': 'Hold a section and right-click the head to extend the body downwards.',
+}
+write(os.path.join(A, 'lang', 'en_us.json'), LANG)
+print('resources generated')

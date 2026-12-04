@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "createaquaeductus:block/noria"
+    },
+    "axis=z": {
+      "model": "createaquaeductus:block/noria",
+      "y": 90
+    }
+  }
+}

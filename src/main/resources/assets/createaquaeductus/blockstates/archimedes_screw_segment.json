@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,upper=false": {
+      "model": "createaquaeductus:block/archimedes_screw_segment",
+      "y": 0
+    },
+    "facing=north,upper=true": {
+      "model": "createaquaeductus:block/archimedes_screw_segment",
+      "y": 0
+    },
+    "facing=east,upper=false": {
+      "model": "createaquaeductus:block/archimedes_screw_segment",
+      "y": 90
+    },
+    "facing=east,upper=true": {
+      "model": "createaquaeductus:block/archimedes_screw_segment",
+      "y": 90
+    },
+    "facing=south,upper=false": {
+      "model": "createaquaeductus:block/archimedes_screw_segment",
+      "y": 180
+    },
+    "facing=south,upper=true": {
+      "model": "createaquaeductus:block/archimedes_screw_segment",
+      "y": 180
+    },
+    "facing=west,upper=false": {
+      "model": "createaquaeductus:block/archimedes_screw_segment",
+      "y": 270
+    },
+    "facing=west,upper=true": {
+      "model": "createaquaeductus:block/archimedes_screw_segment",
+      "y": 270
+    }
+  }
+}

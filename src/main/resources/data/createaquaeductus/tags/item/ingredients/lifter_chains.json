@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "tfc:metal/chain/wrought_iron",
+      "required": false
+    },
+    {
+      "id": "tfc:metal/chain/steel",
+      "required": false
+    }
+  ]
+}

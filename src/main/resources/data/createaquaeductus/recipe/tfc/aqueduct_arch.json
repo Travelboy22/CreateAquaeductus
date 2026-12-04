@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "tfc"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BMB",
+    "B B"
+  ],
+  "key": {
+    "B": {
+      "tag": "createaquaeductus:ingredients/aqueduct_bricks"
+    },
+    "M": {
+      "tag": "createaquaeductus:ingredients/mortar"
+    }
+  },
+  "result": {
+    "id": "createaquaeductus:aqueduct_arch",
+    "count": 4
+  }
+}

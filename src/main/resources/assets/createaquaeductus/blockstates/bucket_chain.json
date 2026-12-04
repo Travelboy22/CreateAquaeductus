@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "createaquaeductus:block/bucket_chain",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "createaquaeductus:block/bucket_chain",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "createaquaeductus:block/bucket_chain",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "createaquaeductus:block/bucket_chain",
+      "y": 270
+    }
+  }
+}

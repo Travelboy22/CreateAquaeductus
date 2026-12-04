@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,upper=false": {
+      "model": "createaquaeductus:block/chain_pump_segment_lower",
+      "y": 0
+    },
+    "facing=north,upper=true": {
+      "model": "createaquaeductus:block/chain_pump_segment_upper",
+      "y": 0
+    },
+    "facing=east,upper=false": {
+      "model": "createaquaeductus:block/chain_pump_segment_lower",
+      "y": 90
+    },
+    "facing=east,upper=true": {
+      "model": "createaquaeductus:block/chain_pump_segment_upper",
+      "y": 90
+    },
+    "facing=south,upper=false": {
+      "model": "createaquaeductus:block/chain_pump_segment_lower",
+      "y": 180
+    },
+    "facing=south,upper=true": {
+      "model": "createaquaeductus:block/chain_pump_segment_upper",
+      "y": 180
+    },
+    "facing=west,upper=false": {
+      "model": "createaquaeductus:block/chain_pump_segment_lower",
+      "y": 270
+    },
+    "facing=west,upper=true": {
+      "model": "createaquaeductus:block/chain_pump_segment_upper",
+      "y": 270
+    }
+  }
+}

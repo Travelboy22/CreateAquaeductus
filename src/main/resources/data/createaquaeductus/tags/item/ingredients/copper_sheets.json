@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "tfc:metal/sheet/copper",
+      "required": false
+    }
+  ]
+}

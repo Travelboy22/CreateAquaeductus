@@ -1,0 +1,7 @@
+{
+  "max_lift": 6,
+  "flow_per_rpm": 2.0,
+  "stress_per_block": 1.0,
+  "min_water_blocks": 2,
+  "drain_world_water": false
+}
