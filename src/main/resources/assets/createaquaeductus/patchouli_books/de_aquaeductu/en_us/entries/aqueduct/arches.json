@@ -1,0 +1,27 @@
+{
+  "name": "Arches",
+  "icon": "createaquaeductus:aqueduct_arch",
+  "category": "createaquaeductus:aqueduct",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "createaquaeductus:aqueduct_arch",
+      "text": "Arches carry an aqueduct over a valley. One arch spans a one block gap. Place a second arch beside it on the same line and the two join into one arch over a two block gap."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A wrench changes an arch's shape."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:tfc/aqueduct_arch",
+      "flag": "mod:tfc"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:vanilla/aqueduct_arch",
+      "flag": "!mod:tfc"
+    }
+  ]
+}

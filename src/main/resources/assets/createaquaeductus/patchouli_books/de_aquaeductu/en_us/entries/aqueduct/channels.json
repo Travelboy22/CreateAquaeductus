@@ -1,0 +1,31 @@
+{
+  "name": "Channels and the Slope",
+  "icon": "createaquaeductus:aqueduct_channel",
+  "category": "createaquaeductus:aqueduct",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "createaquaeductus:aqueduct_channel",
+      "text": "Aqueduct channels join up with their neighbours. Water spreads along level channels for 32 blocks from the place it came in."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "After that it needs a step down: one channel one block lower, diagonally beside the last. The water pours over the edge and can run another 32 blocks. Roman builders gave their aqueducts the same gentle fall."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Channels also pour into any tank beside them, and buckets work on them."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:tfc/aqueduct_channel",
+      "flag": "mod:tfc"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:vanilla/aqueduct_channel",
+      "flag": "!mod:tfc"
+    }
+  ]
+}

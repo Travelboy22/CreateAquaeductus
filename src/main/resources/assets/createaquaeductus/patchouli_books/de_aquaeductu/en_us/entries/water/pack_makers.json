@@ -1,0 +1,17 @@
+{
+  "name": "For Pack Makers",
+  "icon": "minecraft:writable_book",
+  "category": "createaquaeductus:water",
+  "sortnum": 13,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Every number in this book can be changed by datapack or KubeJS: lift heights, flow, stress, the length of a level run, and the size of cisterns. Recipes use item tags for their ingredients."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "See the mod's README for the file names and fields."
+    }
+  ],
+  "advancement": "createaquaeductus:fountain"
+}

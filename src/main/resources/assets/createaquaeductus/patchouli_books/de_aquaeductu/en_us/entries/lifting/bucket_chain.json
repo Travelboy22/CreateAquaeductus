@@ -1,0 +1,30 @@
+{
+  "name": "Bucket Chain",
+  "icon": "createaquaeductus:bucket_chain",
+  "category": "createaquaeductus:lifting",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "createaquaeductus:bucket_chain",
+      "text": "A chain of buckets running over a drum, as the Romans used in wells and mines. It lifts straight up, up to 16 blocks, the highest of all, but it is the slowest."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Stand the shaft blocks in a column under the head. Shafts go into the sides of the head. It moves 0.5 mB per tick for each RPM, and needs 1.5 stress units per RPM for each block."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:tfc/bucket_chain",
+      "flag": "mod:tfc",
+      "recipe2": "createaquaeductus:tfc/bucket_chain_segment"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:vanilla/bucket_chain",
+      "flag": "!mod:tfc",
+      "recipe2": "createaquaeductus:vanilla/bucket_chain_segment"
+    }
+  ],
+  "advancement": "createaquaeductus:water_lifted"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "The Intake",
+  "icon": "minecraft:water_bucket",
+  "category": "createaquaeductus:lifting",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The bottom of a lifter must sit in or just above water, with at least 2 water blocks around it. A river or a pond is never used up."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Wear Engineer's Goggles to see what a machine is doing, and why it stopped."
+    }
+  ]
+}

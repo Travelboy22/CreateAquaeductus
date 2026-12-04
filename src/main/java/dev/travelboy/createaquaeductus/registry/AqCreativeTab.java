@@ -18,9 +18,6 @@ public final class AqCreativeTab {
 	public static final Supplier<CreativeModeTab> MAIN = TABS.register("main", () -> CreativeModeTab.builder()
 		.title(Component.translatable("itemGroup.createaquaeductus"))
 		.icon(() -> new ItemStack(AqBlocks.ARCHIMEDES_SCREW.get()))
-		.displayItems((params, out) -> {
-			out.accept(dev.travelboy.createaquaeductus.book.AqBook.DE_AQUAEDUCTU.get());
-			AqBlocks.ITEMS.getEntries().forEach(i -> out.accept(i.get()));
-		})
+		.displayItems((params, out) -> AqBlocks.ITEMS.getEntries().forEach(i -> out.accept(i.get())))
 		.build());
 }

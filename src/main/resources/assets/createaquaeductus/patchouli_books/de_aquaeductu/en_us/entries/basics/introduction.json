@@ -1,0 +1,17 @@
+{
+  "name": "De Aquaeductu",
+  "icon": "minecraft:book",
+  "category": "createaquaeductus:basics",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "This book explains how to lift water out of a river with screws, chains and wheels, and how to carry it in stone channels to where you need it. None of it needs you to pick up water with a bucket."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "You can make a new copy at any time: a book and any machine or aqueduct piece from this mod. The piece stays in the crafting grid."
+    }
+  ],
+  "priority": true
+}

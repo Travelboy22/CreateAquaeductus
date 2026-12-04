@@ -391,8 +391,10 @@ public class AqueductusGameTests {
 		var match = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
 		h.assertTrue(match.isPresent(), "no recipe for book + cistern");
 		var recipe = match.get().value();
-		h.assertTrue(recipe.assemble(input, level.registryAccess()).is(dev.travelboy.createaquaeductus.book.AqBook.DE_AQUAEDUCTU.get()),
-			"book + cistern should make De Aquaeductu");
+		var book = recipe.assemble(input, level.registryAccess());
+		h.assertTrue(BuiltInRegistries.ITEM.getKey(book.getItem()).toString().equals("patchouli:guide_book")
+			&& book.getComponentsPatch().toString().contains(dev.travelboy.createaquaeductus.book.AqBook.BOOK_ID),
+			"book + cistern should make the De Aquaeductu Patchouli book, made " + book + " " + book.getComponentsPatch());
 		var remaining = recipe.getRemainingItems(input);
 		h.assertTrue(remaining.get(1).is(AqBlocks.CISTERN.get().asItem()) && remaining.get(1).getCount() == 1, "the cistern was used up: " + remaining);
 		h.assertTrue(remaining.get(0).isEmpty(), "the book should be used up");
@@ -415,7 +417,7 @@ public class AqueductusGameTests {
 		var player = new net.minecraft.server.level.ServerPlayer(server, h.getLevel(),
 			new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "aquaeductus_test"),
 			net.minecraft.server.level.ClientInformation.createDefault());
-		var id = ResourceLocation.fromNamespaceAndPath("createaquaeductus", "tutorials/river_wheel/noria_turning");
+		var id = ResourceLocation.fromNamespaceAndPath("createaquaeductus", "noria_turning");
 		var adv = server.getAdvancements().get(id);
 		h.assertTrue(adv != null, "advancement " + id + " is missing");
 		var progress = server.getPlayerList().getPlayerAdvancements(player);
@@ -423,7 +425,7 @@ public class AqueductusGameTests {
 		dev.travelboy.createaquaeductus.book.AqBook.TRIGGER.get().trigger(player, "water_lifted");
 		h.assertTrue(!progress.getOrStartProgress(adv).isDone(), "a different event completed the noria step");
 		dev.travelboy.createaquaeductus.book.AqBook.TRIGGER.get().trigger(player, "noria_turning");
-		h.assertTrue(progress.getOrStartProgress(adv).isDone(), "noria_turning did not complete the River Wheel step");
+		h.assertTrue(progress.getOrStartProgress(adv).isDone(), "noria_turning did not complete its milestone");
 		progress.stopListening();
 		h.succeed();
 	}

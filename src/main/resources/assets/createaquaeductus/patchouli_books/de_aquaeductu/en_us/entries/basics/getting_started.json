@@ -1,0 +1,21 @@
+{
+  "name": "Getting Started",
+  "icon": "createaquaeductus:aqueduct_outlet",
+  "category": "createaquaeductus:basics",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "createaquaeductus:aqueduct_outlet",
+      "text": "Water only flows downhill. To bring it up to a field or a house on a hill, you need a lifter at the river and an aqueduct from the top of the lifter to the place you want water."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A simple first line: an $(l)Archimedes Screw$() from the river bank up to an $(l)Aqueduct Channel$(), a few channels along the hillside, and an $(l)Aqueduct Outlet$() at the end. The outlet fills a barrel under it, or makes a pool of real water if there is nothing below."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Without Create power yet? A $(l)Noria$() turns in the river current by itself."
+    }
+  ]
+}

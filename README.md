@@ -52,15 +52,24 @@ adds the next section at the bottom end, in the right diagonal spot. Sneak to pl
 
 ## The guide book: *De Aquaeductu*
 
-An in-game book named after Frontinus' book on the aqueducts of Rome. It explains every machine and aqueduct piece
-with their recipes, and has a Tutorials chapter. Each tutorial is a small task (watch a noria turn, lift your first
-water, lead an aqueduct down a step to a fountain, lift in two stages). The book ticks it off when you do it nearby, and
-you can then claim a small reward from the page.
+A [Patchouli](https://modrinth.com/mod/patchouli) book named after Frontinus' book on the aqueducts of Rome. It
+explains every machine and aqueduct piece, with their recipes (the TFC recipes when TerraFirmaCraft is installed).
 
-Craft it from a book and **any** machine or aqueduct piece from this mod. The piece stays in the crafting grid. The
-recipe (`createaquaeductus:de_aquaeductu`) and the tag `createaquaeductus:guide_catalysts` can be changed by datapack.
+Some chapters open up as you go. The machines grant milestone advancements when you watch them work nearby:
+- a noria turning;
+- your first lifted water;
+- an aqueduct step;
+- a fountain;
+- a lift in two stages;
+- a lift of 10 blocks or more.
 
-![De Aquaeductu: a tutorial page with its goal and rewards](docs/screenshots/book-tutorial.png)
+The Bucket Chain and Lifting in Stages chapters unlock with your first lifted water.
+
+Craft it from a book and **any** machine or aqueduct piece from this mod. The piece stays in the crafting grid. The book
+is never handed out on joining a world. The recipe (`createaquaeductus:de_aquaeductu`) and the tag
+`createaquaeductus:guide_catalysts` can be changed by datapack.
+
+![De Aquaeductu: the chapters on lifting water](docs/screenshots/book-chapters.png)
 
 ## Progression with TerraFirmaCraft
 
@@ -104,8 +113,7 @@ KubeJS 7: machine values through `ServerEvents.generateData`, tags, and replacin
 ## Compatibility
 
 - Requires Create 6.0.10 or newer (6.0.x). TerraFirmaCraft is optional; the mod has no code dependency on it.
-- The guide book uses the infobook of [Cyclops Core](https://github.com/CyclopsMC/CyclopsCore) by rubensworks (MIT
-  license). It is bundled inside the mod jar, so there is nothing extra to install.
+- Requires [Patchouli](https://modrinth.com/mod/patchouli) for the guide book. TerraFirmaCraft already needs it.
 - Fills and drains any block with a NeoForge fluid handler: TFC barrels, Create tanks, basins and pipes, and other
   mods' tanks.
 - An outlet can also fill waterloggable blocks below it.
@@ -118,7 +126,7 @@ You need Java 21 or newer. Gradle downloads a matching JDK automatically if none
 ./gradlew build
 ```
 
-The mod jar is written to `build/libs/`. `./gradlew runClient` starts a development client with Create and
+The mod jar is written to `build/libs/`. `./gradlew runClient` starts a development client with Create, Patchouli and
 TerraFirmaCraft (add `-PnoTfc` to leave TFC out).
 
 `./gradlew runGameTestServer` runs the automated tests:
@@ -131,7 +139,7 @@ TerraFirmaCraft (add `-PnoTfc` to leave TFC out).
 - salt water never mixing with fresh water;
 - TFC river water collecting as fresh water;
 - the section item building the body;
-- the guide book recipe keeping its catalyst, and a tutorial step completing.
+- the guide book recipe keeping its catalyst, and a milestone advancement completing.
 
 `python -I tools/genresources.py` regenerates the JSON resources (models, blockstates, tags, recipes, default values).
 

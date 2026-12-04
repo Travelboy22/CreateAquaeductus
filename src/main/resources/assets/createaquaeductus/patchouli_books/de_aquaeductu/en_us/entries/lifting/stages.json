@@ -1,0 +1,18 @@
+{
+  "name": "Lifting in Stages",
+  "icon": "createaquaeductus:cistern",
+  "category": "createaquaeductus:lifting",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "createaquaeductus:cistern",
+      "text": "One lifter not high enough? Let it pour into a $(l)Cistern$(), and stand the bottom of the next lifter beside that cistern. It will draw from the cistern instead of the river."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Each stage needs its own power. A tall hill may take a screw, then a bucket chain, then another."
+    }
+  ],
+  "advancement": "createaquaeductus:water_lifted"
+}

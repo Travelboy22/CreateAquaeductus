@@ -338,221 +338,179 @@ LANG = {
 write(os.path.join(A, 'lang', 'en_us.json'), LANG)
 print('resources generated')
 
-# ================================================================ De Aquaeductu (Cyclops Core infobook)
+# ================================================================ De Aquaeductu (Patchouli guide book)
+# Names and paths that differ between the 1.21.1 and 1.20.1 branches
+V = {'recipe_dir': 'recipe', 'adv_dir': 'advancement', 'tag_items': 'item',
+     'book_result': {'id': 'patchouli:guide_book', 'components': {'patchouli:book': f'{MOD}:de_aquaeductu'}},
+     'icon': lambda i: {'id': i}}
 BOOK = 'de_aquaeductu'
-P = 'info_book.createaquaeductus.'
-write(os.path.join(A, 'models', 'item', BOOK + '.json'),
-      {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{MOD}:item/{BOOK}'}})
+PB = os.path.join(A, 'patchouli_books', BOOK, 'en_us')
 
 # Any machine or aqueduct piece crafts the book and stays in the grid
 CATALYSTS = ['archimedes_screw', 'archimedes_screw_segment', 'chain_pump', 'chain_pump_segment', 'bucket_chain',
              'bucket_chain_segment', 'noria', 'aqueduct_channel', 'aqueduct_outlet', 'cistern', 'aqueduct_arch']
-write(os.path.join(D, 'tags', 'item', 'guide_catalysts.json'), {'values': [f'{MOD}:{c}' for c in CATALYSTS]})
-write(os.path.join(D, 'recipe', BOOK + '.json'), {
+write(os.path.join(D, 'tags', V['tag_items'], 'guide_catalysts.json'), {'values': [f'{MOD}:{c}' for c in CATALYSTS]})
+write(os.path.join(D, V['recipe_dir'], BOOK + '.json'), {
     'type': f'{MOD}:crafting_shapeless_keep_catalyst', 'category': 'misc',
     'ingredients': [{'item': 'minecraft:book'}, {'tag': f'{MOD}:guide_catalysts'}],
     'catalyst': {'tag': f'{MOD}:guide_catalysts'},
-    'result': {'id': f'{MOD}:{BOOK}'}})
+    'result': V['book_result']})
+write(os.path.join(D, 'patchouli_books', BOOK, 'book.json'), {
+    'name': 'De Aquaeductu',
+    'subtitle': 'On lifting and carrying water',
+    'landing_text': 'Frontinus, water commissioner of Rome, wrote a book on its aqueducts. This one is for a smaller '
+                    'province: how to lift river water and carry it where you need it.',
+    # The book is generated (it needs its item for its title) but Patchouli never hands it out: it is only crafted.
+    'use_resource_pack': True, 'dont_generate_book': False, 'show_progress': True,
+    'model': 'patchouli:book_brown', 'book_texture': 'patchouli:textures/gui/book_brown.png',
+    'creative_tab': f'{MOD}:main', 'version': 1})
 
-# Pages: (section key, [paragraph texts], [appendix xml lines])
-def recipes(*blocks):
-    return [f'<appendix type="minecraft:crafting">{MOD}:{f}/{b}</appendix>' for b in blocks for f in ('tfc', 'vanilla')]
+# Milestones: advancements fired by the machines (criterion createaquaeductus:waterworks). Some entries unlock with them.
+MILESTONES = {
+    'noria_turning': ('noria', 'Turned by the River', 'Watch a noria turn in a river current'),
+    'water_lifted': ('archimedes_screw', 'Water Raised', 'Lift water with a Create-powered lifter'),
+    'aqueduct_step': ('aqueduct_channel', 'A Gentle Fall', 'Watch water pour down a step in an aqueduct'),
+    'fountain': ('aqueduct_outlet', 'Fons', 'Make a fountain with an aqueduct outlet'),
+    'staged_lift': ('cistern', 'In Stages', 'Feed a lifter from a cistern'),
+    'lifted_high': ('bucket_chain', 'Higher Still', 'Lift water 10 blocks or more with one machine'),
+}
+write(os.path.join(D, V['adv_dir'], 'root.json'), {
+    'display': {'icon': V['icon'](f'{MOD}:aqueduct_channel'), 'title': {'translate': 'advancements.createaquaeductus.root.title'},
+                'description': {'translate': 'advancements.createaquaeductus.root.description'},
+                'background': 'minecraft:textures/block/stone_bricks.png', 'show_toast': False, 'announce_to_chat': False},
+    'criteria': {'piece': {'trigger': 'minecraft:inventory_changed',
+                           'conditions': {'items': [{'items': f'#{MOD}:guide_catalysts'}] if V['adv_dir'] == 'advancement'
+                                          else [{'tag': f'{MOD}:guide_catalysts'}]}}}})
+LANG['advancements.createaquaeductus.root.title'] = 'Aquaeductus'
+LANG['advancements.createaquaeductus.root.description'] = 'Get a water lifter or a piece of an aqueduct'
+for e, (icon, title, desc) in MILESTONES.items():
+    LANG[f'advancements.createaquaeductus.{e}.title'] = title
+    LANG[f'advancements.createaquaeductus.{e}.description'] = desc
+    write(os.path.join(D, V['adv_dir'], e + '.json'), {
+        'parent': f'{MOD}:root',
+        'display': {'icon': V['icon'](f'{MOD}:{icon}'),
+                    'title': {'translate': f'advancements.createaquaeductus.{e}.title'},
+                    'description': {'translate': f'advancements.createaquaeductus.{e}.description'},
+                    'show_toast': True, 'announce_to_chat': False},
+        'criteria': {'event': {'trigger': f'{MOD}:waterworks', 'conditions': {'event': e}}}})
 
 
-SECTIONS = [
-    ('introduction', 'De Aquaeductu', [
-        'Frontinus, water commissioner of Rome, wrote a book on the aqueducts of his city. This is a smaller one, for '
-        'a smaller province.',
-        'It explains how to lift water out of a river with screws, chains and wheels, and how to carry it in stone '
-        'channels to where you need it. None of it needs you to pick up water with a bucket.',
+def recipe_pages(*blocks):
+    """Crafting pages: the TFC recipes when TerraFirmaCraft is loaded, the vanilla ones otherwise."""
+    pages = []
+    for folder, flag in (('tfc', 'mod:tfc'), ('vanilla', '!mod:tfc')):
+        for k in range(0, len(blocks), 2):
+            page = {'type': 'patchouli:crafting', 'recipe': f'{MOD}:{folder}/{blocks[k]}', 'flag': flag}
+            if k + 1 < len(blocks):
+                page['recipe2'] = f'{MOD}:{folder}/{blocks[k + 1]}'
+            pages.append(page)
+    return pages
+
+
+CATEGORIES = [
+    ('basics', 'Getting Started', 'How water gets uphill.', 'createaquaeductus:aqueduct_channel'),
+    ('lifting', 'Lifting Water', 'Screws, chains and wheels that raise water out of a river.', f'{MOD}:archimedes_screw'),
+    ('aqueduct', 'The Aqueduct', 'Channels, outlets, cisterns and arches that carry the water away.', f'{MOD}:aqueduct_arch'),
+    ('water', 'Water and the Land', 'River water, salt water, and what the machines need.', 'minecraft:water_bucket'),
+]
+# (category, id, name, icon, advancement or None, paragraphs, recipe blocks)
+ENTRIES = [
+    ('basics', 'introduction', 'De Aquaeductu', 'minecraft:book', None, [
+        'This book explains how to lift water out of a river with screws, chains and wheels, and how to carry it in '
+        'stone channels to where you need it. None of it needs you to pick up water with a bucket.',
         'You can make a new copy at any time: a book and any machine or aqueduct piece from this mod. The piece stays '
-        'in the crafting grid.'],
-     [f'<appendix type="minecraft:crafting">{MOD}:{BOOK}</appendix>']),
-    ('getting_started', 'Getting Started', [
+        'in the crafting grid.'], []),
+    ('basics', 'getting_started', 'Getting Started', f'{MOD}:aqueduct_outlet', None, [
         'Water only flows downhill. To bring it up to a field or a house on a hill, you need a lifter at the river and '
         'an aqueduct from the top of the lifter to the place you want water.',
-        'A simple first line: an &lArchimedes Screw&r from the river bank up to an &lAqueduct Channel&r, a few channels '
-        'along the hillside, and an &lAqueduct Outlet&r at the end. The outlet fills a barrel under it, or makes a '
-        'pool of real water if there is nothing below.',
-        'Without Create power yet? A &lNoria&r turns in the river current by itself.'], []),
-]
-
-LIFT = [
-    ('archimedes_screw', 'Archimedes Screw', [
-        'A wooden screw in a sloped trough. Each turn carries water one step up the slope. It rises one block for '
-        'every block back, up to 6 blocks.',
+        'A simple first line: an $(l)Archimedes Screw$() from the river bank up to an $(l)Aqueduct Channel$(), a few '
+        'channels along the hillside, and an $(l)Aqueduct Outlet$() at the end. The outlet fills a barrel under it, or '
+        'makes a pool of real water if there is nothing below.',
+        'Without Create power yet? A $(l)Noria$() turns in the river current by itself.'], []),
+    ('lifting', 'archimedes_screw', 'Archimedes Screw', f'{MOD}:archimedes_screw', None, [
+        'A wooden screw in a sloped trough. Each turn carries water one step up the slope. It rises one block for every '
+        'block back, up to 6 blocks.',
         'Place the head where the water should come out, facing the channel or tank. Then hold screw sections and '
         'right-click the head: each click adds a section at the bottom end, until it reaches the water.',
         'Turn it with a shaft into the back of the head. It needs 1 stress unit per RPM for each block it lifts, and '
-        'moves 2 mB per tick for each RPM.'], recipes('archimedes_screw', 'archimedes_screw_segment')),
-    ('chain_pump', 'Chain Pump', [
+        'moves 2 mB per tick for each RPM.'], ['archimedes_screw', 'archimedes_screw_segment']),
+    ('lifting', 'chain_pump', 'Chain Pump', f'{MOD}:chain_pump', None, [
         'The square-pallet chain pump of Chinese farmers, the dragon backbone. Wooden paddles on an endless chain drag '
         'water up a long trough.',
         'The trough rises one block for every two blocks back, up to 8 blocks. Build it the same way as the screw, by '
         'right-clicking the head with troughs.',
-        'Shafts go into the sides of the head. It moves 1.25 mB per tick for each RPM.'], recipes('chain_pump', 'chain_pump_segment')),
-    ('bucket_chain', 'Bucket Chain', [
-        'A chain of buckets running over a drum, as the Romans used in wells and mines. It lifts straight up, up to 16 '
-        'blocks, the highest of all, but it is the slowest.',
-        'Stand the shaft blocks in a column under the head. Shafts go into the sides of the head. It moves 0.5 mB per '
-        'tick for each RPM, and needs 1.5 stress units per RPM for each block.'], recipes('bucket_chain', 'bucket_chain_segment')),
-    ('noria', 'Noria', [
+        'Shafts go into the sides of the head. It moves 1.25 mB per tick for each RPM.'], ['chain_pump', 'chain_pump_segment']),
+    ('lifting', 'noria', 'Noria', f'{MOD}:noria', None, [
         'A great wheel with clay pots on its rim, turned by the river itself. It needs no Create power at all.',
         'Place the hub 3 blocks above moving water, such as a river. The wheel is 7 blocks across and its disc must be '
         'free of solid blocks. Still water will not turn it.',
         'The pots empty at the top, 3 blocks above the hub. Put a channel or a tank there, beside the wheel, on either '
-        'side along the axle. It lifts water 6 blocks.'], recipes('noria')),
-    ('intake', 'Intake and Stages', [
+        'side along the axle. It lifts water 6 blocks.'], ['noria']),
+    ('lifting', 'intake', 'The Intake', 'minecraft:water_bucket', None, [
         'The bottom of a lifter must sit in or just above water, with at least 2 water blocks around it. A river or a '
         'pond is never used up.',
-        'One lifter not high enough? Let it pour into a &lCistern&r, and stand the bottom of the next lifter beside '
-        'that cistern. It will draw from the cistern instead of the river.',
         'Wear Engineer\'s Goggles to see what a machine is doing, and why it stopped.'], []),
-]
-
-AQUEDUCT = [
-    ('channels', 'Channels and the Slope', [
+    ('lifting', 'bucket_chain', 'Bucket Chain', f'{MOD}:bucket_chain', f'{MOD}:water_lifted', [
+        'A chain of buckets running over a drum, as the Romans used in wells and mines. It lifts straight up, up to 16 '
+        'blocks, the highest of all, but it is the slowest.',
+        'Stand the shaft blocks in a column under the head. Shafts go into the sides of the head. It moves 0.5 mB per '
+        'tick for each RPM, and needs 1.5 stress units per RPM for each block.'], ['bucket_chain', 'bucket_chain_segment']),
+    ('lifting', 'stages', 'Lifting in Stages', f'{MOD}:cistern', f'{MOD}:water_lifted', [
+        'One lifter not high enough? Let it pour into a $(l)Cistern$(), and stand the bottom of the next lifter beside '
+        'that cistern. It will draw from the cistern instead of the river.',
+        'Each stage needs its own power. A tall hill may take a screw, then a bucket chain, then another.'], []),
+    ('aqueduct', 'channels', 'Channels and the Slope', f'{MOD}:aqueduct_channel', None, [
         'Aqueduct channels join up with their neighbours. Water spreads along level channels for 32 blocks from the '
         'place it came in.',
         'After that it needs a step down: one channel one block lower, diagonally beside the last. The water pours over '
         'the edge and can run another 32 blocks. Roman builders gave their aqueducts the same gentle fall.',
-        'Channels also pour into any tank beside them, and buckets work on them.'], recipes('aqueduct_channel')),
-    ('outlets', 'Outlets and Fountains', [
+        'Channels also pour into any tank beside them, and buckets work on them.'], ['aqueduct_channel']),
+    ('aqueduct', 'outlets', 'Outlets and Fountains', f'{MOD}:aqueduct_outlet', None, [
         'An outlet is a channel with a spout in its floor. It fills whatever stands under it: a barrel, a cistern, a '
         'tank or a basin.',
         'With nothing under it, it collects a bucketful and makes a real water source block there, and keeps it full. '
-        'Use it for fountains, pools and fields.'], recipes('aqueduct_outlet')),
-    ('cisterns', 'Cisterns', [
+        'Use it for fountains, pools and fields.'], ['aqueduct_outlet']),
+    ('aqueduct', 'cisterns', 'Cisterns', f'{MOD}:cistern', None, [
         'A stone basin that holds 8 buckets. Use it between two lifters, or at the end of a line. A comparator reads '
-        'how full it is.'], recipes('cistern')),
-    ('arches', 'Arches', [
+        'how full it is.'], ['cistern']),
+    ('aqueduct', 'arches', 'Arches', f'{MOD}:aqueduct_arch', None, [
         'Arches carry an aqueduct over a valley. One arch spans a one block gap. Place a second arch beside it on the '
         'same line and the two join into one arch over a two block gap.',
-        'A wrench changes an arch\'s shape.'], recipes('aqueduct_arch')),
+        'A wrench changes an arch\'s shape.'], ['aqueduct_arch']),
+    ('water', 'kinds_of_water', 'Kinds of Water', 'minecraft:water_bucket', None, [
+        'River water and flowing water are collected as plain fresh water. Salt water stays salt water, and hot spring '
+        'water stays spring water.',
+        'Each channel, cistern and lifter holds one kind of water at a time, so salt water never spoils a line of fresh '
+        'water. Keep your sea water and your drinking water in separate aqueducts.'], []),
+    ('water', 'pack_makers', 'For Pack Makers', 'minecraft:writable_book', f'{MOD}:fountain', [
+        'Every number in this book can be changed by datapack or KubeJS: lift heights, flow, stress, the length of a '
+        'level run, and the size of cisterns. Recipes use item tags for their ingredients.',
+        'See the mod\'s README for the file names and fields.'], []),
 ]
 
-TFC_PAGE = ('water', 'Kinds of Water', [
-    'River water and flowing water are collected as plain fresh water. Salt water stays salt water, and hot spring '
-    'water stays spring water.',
-    'Each channel, cistern and lifter holds one kind of water at a time, so salt water never spoils a line of fresh '
-    'water. Keep your sea water and your drinking water in separate aqueducts.'], [])
+for n, (cid, name, desc, icon) in enumerate(CATEGORIES):
+    write(os.path.join(PB, 'categories', cid + '.json'), {'name': name, 'description': desc, 'icon': icon, 'sortnum': n})
+for n, (cat, eid, name, icon, adv, paras, blocks) in enumerate(ENTRIES):
+    first = paras[0]
+    if icon.startswith(MOD + ':'):
+        pages = [{'type': 'patchouli:spotlight', 'item': icon, 'text': first}]
+    else:
+        pages = [{'type': 'patchouli:text', 'text': first}]
+    for para in paras[1:]:
+        pages.append({'type': 'patchouli:text', 'text': para})
+    pages += recipe_pages(*blocks)
+    entry = {'name': name, 'icon': icon, 'category': f'{MOD}:{cat}', 'sortnum': n, 'pages': pages}
+    if adv:
+        entry['advancement'] = adv
+    if eid == 'introduction':
+        entry['priority'] = True
+    write(os.path.join(PB, 'entries', cat, eid + '.json'), entry)
 
-TUTORIALS = [
-    ('river_wheel', 'The River Wheel', ['noria_turning'],
-     'Build a noria over a river and give it a channel at the top. Watch it turn.',
-     [('item', 4, f'{MOD}:aqueduct_channel'), ('item', 1, f'{MOD}:aqueduct_outlet')]),
-    ('raising_water', 'Raising Water', ['water_lifted'],
-     'Turn an Archimedes Screw, a Chain Pump or a Bucket Chain with Create power and lift your first water out of '
-     'the river.',
-     [('item', 2, f'{MOD}:archimedes_screw_segment'), ('item', 1, f'{MOD}:cistern')]),
-    ('gentle_slope', 'The Gentle Slope', ['aqueduct_step', 'fountain'],
-     'Lead an aqueduct down a step to a lower channel, and finish it with an outlet that makes a fountain.',
-     [('item', 4, f'{MOD}:aqueduct_arch'), ('item', 4, f'{MOD}:aqueduct_channel')]),
-    ('higher_still', 'Higher Still', ['staged_lift', 'lifted_high'],
-     'Lift water 10 blocks or more with one machine, and feed a second lifter from a cistern.',
-     [('item', 4, f'{MOD}:bucket_chain_segment')]),
-]
-EVENT_ICON = {'noria_turning': 'noria', 'water_lifted': 'archimedes_screw', 'aqueduct_step': 'aqueduct_channel',
-              'fountain': 'aqueduct_outlet', 'staged_lift': 'cistern', 'lifted_high': 'bucket_chain'}
-EVENT_TEXT = {
-    'noria_turning': ('Turned by the River', 'Watch a noria turn in a river current'),
-    'water_lifted': ('Water Raised', 'Lift water with a Create-powered lifter'),
-    'aqueduct_step': ('A Gentle Fall', 'Watch water pour down a step in an aqueduct'),
-    'fountain': ('Fons', 'Make a fountain with an aqueduct outlet'),
-    'staged_lift': ('In Stages', 'Feed a lifter from a cistern'),
-    'lifted_high': ('Higher Still', 'Lift water 10 blocks or more with one machine'),
-}
-PACK = ('pack_makers', 'For Pack Makers', [
-    'Every number in this book can be changed by datapack or KubeJS: lift heights, flow, stress, the length of a '
-    'level run, and the size of cisterns. Recipes use item tags for their ingredients.',
-    'See the mod\'s README for the file names and fields.'], [])
-
-lang = {
-    'item.createaquaeductus.de_aquaeductu': 'De Aquaeductu',
-    'item.createaquaeductus.de_aquaeductu.hint': 'A guide to lifting and carrying water, with tutorials.',
-    P + 'section.main': 'De Aquaeductu',
-    P + 'lifting': 'Lifting Water',
-    P + 'aqueduct': 'The Aqueduct',
-    P + 'tutorials': 'Tutorials',
-    P + 'tag_index': 'Index',
-    'gui.createaquaeductus.rewards': 'Rewards',
-    'gui.createaquaeductus.advancements': 'Advancements',
-    P + 'tutorials.introduction': 'About the Tutorials',
-    P + 'tutorials.introduction.text1': 'Each tutorial is a small task. Do it near the machine and the book ticks it '
-                                         'off. When every step is done, claim the reward on the page.',
-    'advancements.createaquaeductus.root.title': 'De Aquaeductu',
-    'advancements.createaquaeductus.root.description': 'Read about lifting and carrying water',
-}
-xml = ['<?xml version="1.0" encoding="utf-8"?>', f'<section name="{P}section.main">']
-
-
-def section(key, title, paras, apps, indent='    '):
-    lang[P + key] = title
-    out = [f'{indent}<section name="{P}{key}">']
-    for i, t in enumerate(paras, 1):
-        for bad in ('\u2014', '\u2013'):
-            assert bad not in t, key
-        lang[f'{P}{key}.text{i}'] = t
-        out.append(f'{indent}    <paragraph>{P}{key}.text{i}</paragraph>')
-    # index tags: the items this page explains (taken from its recipe appendices)
-    import re as _re
-    items = []
-    for a in apps:
-        m = _re.search(r'"minecraft:crafting">' + MOD + r':(?:tfc/|vanilla/)?([a-z_]+)<', a)
-        if m and m.group(1) not in items:
-            items.append(m.group(1))
-    out += [f'{indent}    <tag>{MOD}:{i}</tag>' for i in items]
-    out += [indent + '    ' + a for a in apps]
-    out.append(f'{indent}</section>')
-    return out
-
-
-for s in SECTIONS:
-    xml += section(*s)
-xml.append(f'    <section name="{P}lifting">')
-for s in LIFT:
-    xml += section(*s, indent='        ')
-xml.append('    </section>')
-xml.append(f'    <section name="{P}aqueduct">')
-for s in AQUEDUCT:
-    xml += section(*s, indent='        ')
-xml.append('    </section>')
-xml += section(*TFC_PAGE)
-xml.append(f'    <section name="{P}tutorials">')
-xml += section('tutorials.introduction', 'About the Tutorials', [lang[P + 'tutorials.introduction.text1']], [], '        ')
-for key, title, events, text, rewards in TUTORIALS:
-    apps = [f'<appendix type="advancement_rewards" id="{MOD}:{key}">', '    <advancements>']
-    apps += [f'        <advancement id="{MOD}:tutorials/{key}/{e}" />' for e in events]
-    apps += ['    </advancements>', '    <rewards>']
-    apps += [f'        <reward type="{t}" amount="{n}">{i}</reward>' for t, n, i in rewards]
-    apps += ['    </rewards>', '</appendix>']
-    xml += section('tutorials.' + key, title, [text], apps, '        ')
-    for e in events:
-        t, d = EVENT_TEXT[e]
-        lang[f'advancements.createaquaeductus.{e}.title'] = t
-        lang[f'advancements.createaquaeductus.{e}.description'] = d
-        write(os.path.join(D, 'advancement', 'tutorials', key, e + '.json'), {
-            'parent': f'{MOD}:root',
-            'display': {'icon': {'id': f'{MOD}:{EVENT_ICON[e]}'},
-                        'title': {'translate': f'advancements.createaquaeductus.{e}.title'},
-                        'description': {'translate': f'advancements.createaquaeductus.{e}.description'},
-                        'show_toast': True, 'announce_to_chat': False},
-            'criteria': {'event': {'trigger': f'{MOD}:waterworks', 'conditions': {'event': e}}}})
-xml.append('    </section>')
-xml += section(*PACK)
-xml.append('</section>')
-os.makedirs(os.path.join(D, 'info'), exist_ok=True)
-with open(os.path.join(D, 'info', BOOK + '.xml'), 'w', encoding='utf-8', newline='\n') as f:
-    f.write('\n'.join(xml) + '\n')
-write(os.path.join(D, 'advancement', 'root.json'), {
-    'display': {'icon': {'id': f'{MOD}:{BOOK}'}, 'title': {'translate': 'advancements.createaquaeductus.root.title'},
-                'description': {'translate': 'advancements.createaquaeductus.root.description'},
-                'background': 'minecraft:textures/block/stone_bricks.png', 'show_toast': False, 'announce_to_chat': False},
-    'criteria': {'book': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': f'{MOD}:{BOOK}'}]}}}})
-
-LANG.update(lang)
 for k, v in LANG.items():
     for bad in ('\u2014', '\u2013'):
         assert bad not in v, k
+for cat, eid, name, icon, adv, paras, blocks in ENTRIES:
+    for t in paras:
+        assert '\u2014' not in t and '\u2013' not in t, eid
 write(os.path.join(A, 'lang', 'en_us.json'), LANG)
 print('book generated')

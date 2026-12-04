@@ -9,8 +9,6 @@ public final class AqClient {
 
 	public static void init(IEventBus modBus) {
 		modBus.addListener(AqClient::renderers);
-		modBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent e) ->
-			e.register(dev.travelboy.createaquaeductus.book.AqBook.MENU.get(), BookScreen::new));
 	}
 
 	private static void renderers(EntityRenderersEvent.RegisterRenderers event) {

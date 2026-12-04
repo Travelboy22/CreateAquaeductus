@@ -1,0 +1,23 @@
+{
+  "name": "Cisterns",
+  "icon": "createaquaeductus:cistern",
+  "category": "createaquaeductus:aqueduct",
+  "sortnum": 10,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "createaquaeductus:cistern",
+      "text": "A stone basin that holds 8 buckets. Use it between two lifters, or at the end of a line. A comparator reads how full it is."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:tfc/cistern",
+      "flag": "mod:tfc"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:vanilla/cistern",
+      "flag": "!mod:tfc"
+    }
+  ]
+}

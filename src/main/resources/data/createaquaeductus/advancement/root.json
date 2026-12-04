@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "id": "createaquaeductus:de_aquaeductu"
+      "id": "createaquaeductus:aqueduct_channel"
     },
     "title": {
       "translate": "advancements.createaquaeductus.root.title"
@@ -14,12 +14,12 @@
     "announce_to_chat": false
   },
   "criteria": {
-    "book": {
+    "piece": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": "createaquaeductus:de_aquaeductu"
+            "items": "#createaquaeductus:guide_catalysts"
           }
         ]
       }

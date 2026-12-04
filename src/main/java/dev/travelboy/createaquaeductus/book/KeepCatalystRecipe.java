@@ -17,12 +17,12 @@ import net.minecraft.world.item.crafting.ShapelessRecipe;
 /**
  * A shapeless crafting recipe that gives back one of its ingredients, the catalyst, like the milk buckets in a cake:
  * the result is crafted and the catalyst stays in the crafting grid. Used for De Aquaeductu (a book plus any
- * item tagged {@code createaquaeductus:guide_catalysts}).
+ * item tagged {@code createaquaeductus:guide_catalysts} makes the Patchouli book).
  * <pre>
  * { "type": "createaquaeductus:crafting_shapeless_keep_catalyst",
  *   "ingredients": [ {"item": "minecraft:book"}, {"tag": "createaquaeductus:guide_catalysts"} ],
  *   "catalyst": {"tag": "createaquaeductus:guide_catalysts"},
- *   "result": {"id": "createaquaeductus:de_aquaeductu"} }
+ *   "result": {"id": "patchouli:guide_book", "components": {"patchouli:book": "createaquaeductus:de_aquaeductu"}} }
  * </pre>
  */
 public class KeepCatalystRecipe extends ShapelessRecipe {

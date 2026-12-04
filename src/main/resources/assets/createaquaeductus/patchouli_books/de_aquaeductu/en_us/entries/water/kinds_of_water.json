@@ -1,0 +1,16 @@
+{
+  "name": "Kinds of Water",
+  "icon": "minecraft:water_bucket",
+  "category": "createaquaeductus:water",
+  "sortnum": 12,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "River water and flowing water are collected as plain fresh water. Salt water stays salt water, and hot spring water stays spring water."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Each channel, cistern and lifter holds one kind of water at a time, so salt water never spoils a line of fresh water. Keep your sea water and your drinking water in separate aqueducts."
+    }
+  ]
+}

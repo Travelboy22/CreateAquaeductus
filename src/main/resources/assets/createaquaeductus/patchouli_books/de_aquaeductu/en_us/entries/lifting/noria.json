@@ -1,0 +1,31 @@
+{
+  "name": "Noria",
+  "icon": "createaquaeductus:noria",
+  "category": "createaquaeductus:lifting",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "createaquaeductus:noria",
+      "text": "A great wheel with clay pots on its rim, turned by the river itself. It needs no Create power at all."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Place the hub 3 blocks above moving water, such as a river. The wheel is 7 blocks across and its disc must be free of solid blocks. Still water will not turn it."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "The pots empty at the top, 3 blocks above the hub. Put a channel or a tank there, beside the wheel, on either side along the axle. It lifts water 6 blocks."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:tfc/noria",
+      "flag": "mod:tfc"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:vanilla/noria",
+      "flag": "!mod:tfc"
+    }
+  ]
+}

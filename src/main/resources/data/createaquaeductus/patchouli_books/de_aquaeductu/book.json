@@ -1,0 +1,12 @@
+{
+  "name": "De Aquaeductu",
+  "subtitle": "On lifting and carrying water",
+  "landing_text": "Frontinus, water commissioner of Rome, wrote a book on its aqueducts. This one is for a smaller province: how to lift river water and carry it where you need it.",
+  "use_resource_pack": true,
+  "dont_generate_book": false,
+  "show_progress": true,
+  "model": "patchouli:book_brown",
+  "book_texture": "patchouli:textures/gui/book_brown.png",
+  "creative_tab": "createaquaeductus:main",
+  "version": 1
+}

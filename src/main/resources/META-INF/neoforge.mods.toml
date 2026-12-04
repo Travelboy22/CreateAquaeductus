@@ -37,10 +37,10 @@ versionRange="[4.0,)"
 ordering="NONE"
 side="BOTH"
 
-# Cyclops Core: the De Aquaeductu guide book. Bundled in this jar (jar-in-jar), nothing to install.
+# Patchouli: the De Aquaeductu guide book
 [[dependencies.createaquaeductus]]
-modId="cyclopscore"
+modId="patchouli"
 type="required"
-versionRange="[1.30.2,)"
+versionRange="[1.21.1-92-NEOFORGE,)"
 ordering="NONE"
 side="BOTH"
