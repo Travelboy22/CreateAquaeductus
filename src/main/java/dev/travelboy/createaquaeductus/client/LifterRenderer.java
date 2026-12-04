@@ -110,23 +110,31 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 			first = ((first % 0.5f) + 0.5f) % 0.5f;
 			for (float z = first; z < length; z += 0.5f)
 				if (z > 0.55f)
-					// the trough's floor is at -0.375 and its walls 0.375 either side of the axis: fill it nearly to the brim
-					Draw.pocket(ms, water, still, 0.36f, -0.37f, z - 0.02f, 0.31f, 1f, z - 0.47f, tint, light);
+					// The trough's floor is at -0.375 and its walls stand 0.375 either side of the axis, 0.31 high. Each pocket
+					// is filled brim-full, a little proud of the walls, so it shows over them from the side as it rides up.
+					Draw.pocket(ms, water, still, 0.37f, -0.37f, z - 0.02f, 0.345f, 1f, z - 0.48f, tint, light);
 		}
 		ms.mulPose(Axis.ZP.rotationDegrees(spin));
 		Draw.bar(ms, vc, wood, 0.1f, 0.1f, -0.35f, length, WHITE, light);
-		// two flights, one turn per block of length, drawn as many thin overlapping slats
-		int perBlock = 16;
+		// two flights, one turn per block of length: thin smooth helical plates, like the boards of a real screw
+		PoseStack.Pose pose = ms.last();
+		float r0 = 0.09f, r1 = 0.44f, half = 0.018f;
+		int perBlock = 32;
 		int steps = (int) (length * perBlock);
-		for (int i = 0; i < steps; i++) {
-			float z = i / (float) perBlock;
-			for (int flight = 0; flight < 2; flight++) {
-				ms.pushPose();
-				ms.mulPose(Axis.ZP.rotationDegrees(hand * z * 360f + flight * 180f));
-				Draw.box(ms, vc, blade, 0.09f, -0.045f, z - 0.035f, 0.44f, 0.045f, z + 0.035f, WHITE, light);
-				ms.popPose();
+		for (int flight = 0; flight < 2; flight++)
+			for (int i = 0; i < steps; i++) {
+				float za = i / (float) perBlock, zb = (i + 1) / (float) perBlock;
+				double a = Math.toRadians(hand * za * 360f + flight * 180f), b = Math.toRadians(hand * zb * 360f + flight * 180f);
+				float ca = (float) Math.cos(a), sa = (float) Math.sin(a), cb = (float) Math.cos(b), sb = (float) Math.sin(b);
+				for (int face = -1; face <= 1; face += 2) {
+					float d = face * half;
+					Draw.both(pose, vc, blade, r0 * ca, r0 * sa, za + d, r1 * ca, r1 * sa, za + d, r1 * cb, r1 * sb, zb + d, r0 * cb,
+						r0 * sb, zb + d, 0, 0, face, 0.4f, 0.1f, WHITE, light);
+				}
+				// the plate's outer edge
+				Draw.both(pose, vc, blade, r1 * ca, r1 * sa, za - half, r1 * ca, r1 * sa, za + half, r1 * cb, r1 * sb, zb + half, r1 * cb,
+					r1 * sb, zb - half, ca, sa, 0, 0.05f, 0.1f, WHITE, light);
 			}
-		}
 		ms.popPose();
 	}
 
