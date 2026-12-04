@@ -5,7 +5,7 @@ Ancient ways to lift and carry water, for [Create](https://modrinth.com/mod/crea
 Chinese chain pump, a bucket chain or a river-driven noria, then carry it in sloped stone aqueducts to cisterns, barrels
 and fountains. You don't need to pick up or place any water source blocks.
 
-This branch is the **Minecraft 1.21.1 / NeoForge** version.
+This branch is the **Minecraft 1.21.1 / NeoForge** version. The Forge 1.20.1 version is on the [`1.20.1` branch](../../tree/1.20.1).
 
 ![A noria, an Archimedes screw, a chain pump and a bucket chain at a TFC river, feeding an aqueduct bridge](docs/screenshots/riverside.png)
 
