@@ -25,7 +25,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 public class LifterHeadBlockEntity extends KineticBlockEntity {
 	public enum Status {
-		WORKING, NO_ROTATION, NO_BODY, TOO_TALL, NO_WATER, NO_OUTLET, OVERSTRESSED;
+		WORKING, NO_ROTATION, NO_BODY, TOO_TALL, NO_WATER, NO_OUTLET, OUTLET_FULL, OVERSTRESSED;
 
 		public String key() {
 			return "createaquaeductus.status." + name().toLowerCase(java.util.Locale.ROOT);
@@ -227,6 +227,8 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			} else if (now == Status.WORKING && tank.getFluidAmount() >= tank.getCapacity()) {
 				now = Status.NO_OUTLET;
 			}
+			if (now == Status.WORKING && moved == 0 && pourTicks <= 1 && tank.getFluidAmount() >= tank.getCapacity())
+				now = Status.OUTLET_FULL;
 		}
 		if (moved > 0)
 			pourTicks = 10;

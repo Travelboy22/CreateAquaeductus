@@ -91,13 +91,15 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		// the screw turns the opposite way to the shaft seen from the back, which looks right from either side
 		ms.mulPose(Axis.ZP.rotationDegrees(degrees));
 		Draw.bar(ms, vc, wood, 0.1f, 0.1f, -0.35f, length, WHITE, light);
-		int steps = (int) (length * 10);
+		// two flights, one turn per block of length, drawn as many thin overlapping slats
+		int perBlock = 16;
+		int steps = (int) (length * perBlock);
 		for (int i = 0; i < steps; i++) {
-			float z = i / 10f;
+			float z = i / (float) perBlock;
 			for (int flight = 0; flight < 2; flight++) {
 				ms.pushPose();
 				ms.mulPose(Axis.ZP.rotationDegrees(z * 360f + flight * 180f));
-				Draw.box(ms, vc, blade, 0.1f, -0.03f, z - 0.055f, 0.42f, 0.03f, z + 0.055f, WHITE, light);
+				Draw.box(ms, vc, blade, 0.09f, -0.045f, z - 0.035f, 0.44f, 0.045f, z + 0.035f, WHITE, light);
 				ms.popPose();
 			}
 		}

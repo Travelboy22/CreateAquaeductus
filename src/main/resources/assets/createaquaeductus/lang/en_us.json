@@ -17,6 +17,7 @@
   "createaquaeductus.status.too_tall": "Too tall for one stage",
   "createaquaeductus.status.no_water": "The bottom end is not in water",
   "createaquaeductus.status.no_outlet": "Nothing in front to pour into",
+  "createaquaeductus.status.outlet_full": "Waiting: the tank in front is full",
   "createaquaeductus.status.overstressed": "Overstressed",
   "createaquaeductus.noria.turning": "Turning in the current",
   "createaquaeductus.noria.no_current": "Needs moving water 3 blocks below the hub",

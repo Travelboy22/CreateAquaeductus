@@ -33,9 +33,9 @@ def blockstate(name, obj):
     write(os.path.join(A, 'blockstates', name + '.json'), obj)
 
 
-def el(frm, to, tex, rot=None, faces=None, shade=True):
+def el(frm, to, tex, rot=None, faces=None, shade=True, uv=None):
     faces = faces or ['north', 'south', 'east', 'west', 'up', 'down']
-    e = {'from': frm, 'to': to, 'faces': {f: {'texture': tex} for f in faces}}
+    e = {'from': frm, 'to': to, 'faces': {f: ({'texture': tex, 'uv': uv} if uv else {'texture': tex}) for f in faces}}
     if rot:
         e['rotation'] = rot
     if not shade:
@@ -59,7 +59,8 @@ def head_model(name, extra, frame_tex):
         el([1, 4, 13], [3, 15, 15], '#post'), el([13, 4, 13], [15, 15, 15], '#post'),
         el([1, 13, 1], [15, 15, 3], '#post'), el([1, 13, 13], [15, 15, 15], '#post'),
         # the spout at the front (north = facing): a little trough sticking out
-        el([5, 6, -3], [11, 7, 2], '#spout'), el([4, 6, -3], [5, 9, 2], '#spout'), el([11, 6, -3], [12, 9, 2], '#spout'),
+        el([5, 6, -3], [11, 7, 2], '#spout', uv=[0, 0, 6, 5]), el([4, 6, -3], [5, 9, 2], '#spout', uv=[0, 0, 5, 3]),
+        el([11, 6, -3], [12, 9, 2], '#spout', uv=[0, 0, 5, 3]),
     ] + extra
     model(name, {'parent': 'minecraft:block/block', 'textures': {'particle': frame_tex, 'frame': frame_tex, 'post': LOG,
                                                                   'spout': WOOD}, 'elements': elements})
@@ -75,10 +76,13 @@ for name in ('archimedes_screw', 'chain_pump', 'bucket_chain'):
 # ---------------------------------------------------------------- segments
 # Archimedes screw: an open wooden trough tilted 45 degrees, rising to the north (the head's side)
 rot45 = {'origin': [8, 8, 8], 'axis': 'x', 'angle': 45}
+# (no end faces: neighbouring sections overlap there, and a 45-degree end face shows a stretched texture)
+SIDES = ['up', 'down', 'east', 'west']
+# explicit UVs: automatic ones would reach past the block and sample the neighbouring atlas textures
 screw = [
-    el([2, 1, -3.3], [14, 2, 19.3], '#t', rot45),
-    el([1, 1, -3.3], [2, 9, 19.3], '#t', rot45),
-    el([14, 1, -3.3], [15, 9, 19.3], '#t', rot45),
+    el([2, 1, -3.3], [14, 2, 19.3], '#t', rot45, SIDES, uv=[0, 0, 16, 16]),
+    el([1, 1, -3.3], [2, 7, 19.3], '#t', rot45, SIDES, uv=[0, 0, 16, 16]),
+    el([14, 1, -3.3], [15, 7, 19.3], '#t', rot45, SIDES, uv=[0, 0, 16, 16]),
 ]
 model('archimedes_screw_segment', {'parent': 'minecraft:block/block', 'textures': {'particle': WOOD, 't': WOOD},
                                    'elements': screw})
@@ -129,8 +133,8 @@ def channel_models(prefix, tex, outlet):
         floor = [el([0, 0, 0], [16, 4, 6], '#s'), el([0, 0, 10], [16, 4, 16], '#s'), el([0, 0, 6], [6, 4, 10], '#s'),
                  el([10, 0, 6], [16, 4, 10], '#s'),
                  # bronze spout under the hole
-                 el([6, -3, 6], [10, 0, 7], '#c'), el([6, -3, 9], [10, 0, 10], '#c'), el([6, -3, 7], [7, 0, 9], '#c'),
-                 el([9, -3, 7], [10, 0, 9], '#c')]
+                 el([6, -3, 6], [10, 0, 7], '#c', uv=[0, 0, 4, 3]), el([6, -3, 9], [10, 0, 10], '#c', uv=[0, 0, 4, 3]),
+                 el([6, -3, 7], [7, 0, 9], '#c', uv=[0, 0, 2, 3]), el([9, -3, 7], [10, 0, 9], '#c', uv=[0, 0, 2, 3])]
     model(prefix + '_floor', {'parent': 'minecraft:block/block', 'textures': {'particle': tex, 's': tex, 'c': COPPER},
                               'elements': floor + [el([0, 4, 0], [3, 14, 3], '#s'), el([13, 4, 0], [16, 14, 3], '#s'),
                                                    el([0, 4, 13], [3, 14, 16], '#s'), el([13, 4, 13], [16, 14, 16], '#s')]})
@@ -321,6 +325,7 @@ LANG = {
     'createaquaeductus.status.too_tall': 'Too tall for one stage',
     'createaquaeductus.status.no_water': 'The bottom end is not in water',
     'createaquaeductus.status.no_outlet': 'Nothing in front to pour into',
+    'createaquaeductus.status.outlet_full': 'Waiting: the tank in front is full',
     'createaquaeductus.status.overstressed': 'Overstressed',
     'createaquaeductus.noria.turning': 'Turning in the current',
     'createaquaeductus.noria.no_current': 'Needs moving water 3 blocks below the hub',
