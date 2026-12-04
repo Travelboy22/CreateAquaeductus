@@ -13,9 +13,7 @@
     "tag": "createaquaeductus:guide_catalysts"
   },
   "result": {
-    "item": "patchouli:guide_book",
-    "nbt": {
-      "patchouli:book": "createaquaeductus:de_aquaeductu"
-    }
-  }
+    "item": "patchouli:guide_book"
+  },
+  "book": "createaquaeductus:de_aquaeductu"
 }

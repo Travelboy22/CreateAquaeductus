@@ -26,9 +26,14 @@ public class KeepCatalystRecipe extends ShapelessRecipe {
 	final ItemStack result;
 	final NonNullList<Ingredient> ingredients;
 	final Ingredient catalyst;
+	/** Optional Patchouli book id: when set, the result is {@code PatchouliAPI.get().getBookStack(book)}. */
+	@org.jetbrains.annotations.Nullable
+	final ResourceLocation book;
 
-	public KeepCatalystRecipe(ResourceLocation id, String group, CraftingBookCategory category, ItemStack result, NonNullList<Ingredient> ingredients, Ingredient catalyst) {
+	public KeepCatalystRecipe(ResourceLocation id, String group, CraftingBookCategory category, ItemStack result, NonNullList<Ingredient> ingredients, Ingredient catalyst,
+			@org.jetbrains.annotations.Nullable ResourceLocation book) {
 		super(id, group, category, result, ingredients);
+		this.book = book;
 		this.group = group;
 		this.category = category;
 		this.result = result;
@@ -47,6 +52,16 @@ public class KeepCatalystRecipe extends ShapelessRecipe {
 			}
 		}
 		return remaining;
+	}
+
+	@Override
+	public ItemStack assemble(CraftingContainer input, net.minecraft.core.RegistryAccess registries) {
+		return book != null ? vazkii.patchouli.api.PatchouliAPI.get().getBookStack(book) : super.assemble(input, registries);
+	}
+
+	@Override
+	public ItemStack getResultItem(net.minecraft.core.RegistryAccess registries) {
+		return book != null ? vazkii.patchouli.api.PatchouliAPI.get().getBookStack(book) : super.getResultItem(registries);
 	}
 
 	@Override
@@ -69,7 +84,8 @@ public class KeepCatalystRecipe extends ShapelessRecipe {
 			if (ings.size() > 9) throw new JsonParseException("Too many ingredients");
 			ItemStack result = CraftingHelper.getItemStack(GsonHelper.getAsJsonObject(json, "result"), true, true);
 			Ingredient catalyst = Ingredient.fromJson(json.get("catalyst"), false);
-			return new KeepCatalystRecipe(id, group, category, result, ings, catalyst);
+			ResourceLocation book = json.has("book") ? new ResourceLocation(GsonHelper.getAsString(json, "book")) : null;
+			return new KeepCatalystRecipe(id, group, category, result, ings, catalyst, book);
 		}
 
 		@Override
@@ -81,7 +97,8 @@ public class KeepCatalystRecipe extends ShapelessRecipe {
 			for (int k = 0; k < n; k++) ings.set(k, Ingredient.fromNetwork(buf));
 			ItemStack result = buf.readItem();
 			Ingredient catalyst = Ingredient.fromNetwork(buf);
-			return new KeepCatalystRecipe(id, group, category, result, ings, catalyst);
+			ResourceLocation book = buf.readBoolean() ? buf.readResourceLocation() : null;
+			return new KeepCatalystRecipe(id, group, category, result, ings, catalyst, book);
 		}
 
 		@Override
@@ -92,6 +109,9 @@ public class KeepCatalystRecipe extends ShapelessRecipe {
 			for (Ingredient ing : r.ingredients) ing.toNetwork(buf);
 			buf.writeItem(r.result);
 			r.catalyst.toNetwork(buf);
+			buf.writeBoolean(r.book != null);
+			if (r.book != null)
+				buf.writeResourceLocation(r.book);
 		}
 	}
 }

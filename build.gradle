@@ -48,8 +48,8 @@ dependencies {
     modImplementation "com.tterrag.registrate:Registrate:${registrate_version}"
     runtimeOnly "io.github.llamalad7:mixinextras-forge:${mixinextras_version}"
 
-    // Patchouli: required at runtime for De Aquaeductu (a data-only book; no code uses its API)
-    modRuntimeOnly "maven.modrinth:patchouli:${patchouli_version}"
+    // Patchouli: the De Aquaeductu guide book. A required dependency (not bundled); the book recipe uses its API.
+    modImplementation "maven.modrinth:patchouli:${patchouli_version}"
     // -PnoTfc runs the dev game and GameTests without TerraFirmaCraft (the mod has no code dependency on it)
     if (!project.hasProperty('noTfc')) {
         modRuntimeOnly "maven.modrinth:terrafirmacraft:${tfc_version}"
