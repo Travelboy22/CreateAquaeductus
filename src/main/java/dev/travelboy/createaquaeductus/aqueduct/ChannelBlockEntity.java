@@ -8,7 +8,6 @@ import dev.travelboy.createaquaeductus.data.AqStats;
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -16,8 +15,11 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /**
  * The water in one channel block.
@@ -127,7 +129,7 @@ public class ChannelBlockEntity extends BlockEntity {
 		BlockPos below = pos.below();
 		IFluidHandler target = AqFluids.handler(level, below, Direction.UP);
 		if (target != null) {
-			FluidStack offer = tank.getFluid().copyWithAmount(Math.min(stats.outletPourRate(), tank.getFluidAmount()));
+			FluidStack offer = AqFluids.withAmount(tank.getFluid(), Math.min(stats.outletPourRate(), tank.getFluidAmount()));
 			int filled = target.fill(offer, IFluidHandler.FluidAction.EXECUTE);
 			if (filled > 0)
 				tank.drain(filled, IFluidHandler.FluidAction.EXECUTE);
@@ -173,11 +175,11 @@ public class ChannelBlockEntity extends BlockEntity {
 				int move = Math.min(stats.transferRate(), diff / 2);
 				if (move <= 0)
 					continue;
-				int filled = other.tank.fillInternal(tank.getFluid().copyWithAmount(move));
+				int filled = other.tank.fillInternal(AqFluids.withAmount(tank.getFluid(), move));
 				tank.drain(filled, IFluidHandler.FluidAction.EXECUTE);
 			} else if (nbe == null && level.getBlockEntity(n.below()) instanceof ChannelBlockEntity lower) {
 				// cascade: pour over the edge into the channel one block down
-				FluidStack offer = tank.getFluid().copyWithAmount(Math.min(stats.transferRate(), tank.getFluidAmount()));
+				FluidStack offer = AqFluids.withAmount(tank.getFluid(), Math.min(stats.transferRate(), tank.getFluidAmount()));
 				int filled = lower.tank.fill(offer, IFluidHandler.FluidAction.EXECUTE);
 				tank.drain(filled, IFluidHandler.FluidAction.EXECUTE);
 				if (filled > 0 && level.getGameTime() - lastStepEvent > 200) {
@@ -188,7 +190,7 @@ public class ChannelBlockEntity extends BlockEntity {
 				IFluidHandler target = AqFluids.handler(level, n, d.getOpposite());
 				if (target == null)
 					continue;
-				FluidStack offer = tank.getFluid().copyWithAmount(Math.min(stats.transferRate(), tank.getFluidAmount()));
+				FluidStack offer = AqFluids.withAmount(tank.getFluid(), Math.min(stats.transferRate(), tank.getFluidAmount()));
 				int filled = target.fill(offer, IFluidHandler.FluidAction.EXECUTE);
 				if (filled > 0)
 					tank.drain(filled, IFluidHandler.FluidAction.EXECUTE);
@@ -208,9 +210,9 @@ public class ChannelBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.put("Tank", tank.writeToNBT(registries, new CompoundTag()));
+	protected void saveAdditional(CompoundTag tag) {
+		super.saveAdditional(tag);
+		tag.put("Tank", tank.writeToNBT(new CompoundTag()));
 		tag.putInt("Dist", Math.min(dist, 1_000_000));
 		tag.putInt("Capacity", tank.getCapacity());
 		if (pourPending > 0) {
@@ -220,23 +222,23 @@ public class ChannelBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		tank.readFromNBT(registries, tag.getCompound("Tank"));
+	public void load(CompoundTag tag) {
+		super.load(tag);
+		tank.readFromNBT(tag.getCompound("Tank"));
 		dist = tag.contains("Dist") ? tag.getInt("Dist") : NO_SOURCE;
 		if (tag.contains("Capacity"))
 			clientCapacity = Math.max(1, tag.getInt("Capacity"));
 		clientFluid = tank.getFluid().copy();
 		pourPending = tag.getInt("PourPending");
 		pourFluid = tag.contains("PourFluid")
-			? net.minecraft.core.registries.BuiltInRegistries.FLUID.get(net.minecraft.resources.ResourceLocation.parse(tag.getString("PourFluid")))
+			? net.minecraft.core.registries.BuiltInRegistries.FLUID.get(new net.minecraft.resources.ResourceLocation(tag.getString("PourFluid")))
 			: net.minecraft.world.level.material.Fluids.EMPTY;
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag() {
 		CompoundTag tag = new CompoundTag();
-		saveAdditional(tag, registries);
+		saveAdditional(tag);
 		return tag;
 	}
 
@@ -247,7 +249,7 @@ public class ChannelBlockEntity extends BlockEntity {
 	}
 
 	/** The channel's water. Filling from outside counts as an inflow (it resets the level-run count). */
-	private final class Tank extends net.neoforged.neoforge.fluids.capability.templates.FluidTank {
+	private final class Tank extends net.minecraftforge.fluids.capability.templates.FluidTank {
 		Tank() {
 			super(1000, AqFluids::isLiftable);
 		}
@@ -255,8 +257,10 @@ public class ChannelBlockEntity extends BlockEntity {
 		@Override
 		public int fill(FluidStack resource, FluidAction action) {
 			int filled = super.fill(resource, action);
-			if (filled > 0 && action.execute())
-				fedTicks = 2;
+			// Any real attempt to pour water in counts as an inflow, even when this channel is full and takes nothing:
+			// a full line must keep knowing where its water comes from.
+			if (action.execute() && AqFluids.isLiftable(resource))
+				fedTicks = 20;
 			return filled;
 		}
 
@@ -269,5 +273,20 @@ public class ChannelBlockEntity extends BlockEntity {
 		protected void onContentsChanged() {
 			setChanged();
 		}
+	}
+
+	private final LazyOptional<IFluidHandler> fluidCap = LazyOptional.of(() -> tank);
+
+	@Override
+	public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable net.minecraft.core.Direction side) {
+		if (cap == ForgeCapabilities.FLUID_HANDLER)
+			return fluidCap.cast();
+		return super.getCapability(cap, side);
+	}
+
+	@Override
+	public void invalidateCaps() {
+		super.invalidateCaps();
+		fluidCap.invalidate();
 	}
 }

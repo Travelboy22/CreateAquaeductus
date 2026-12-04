@@ -1,0 +1,22 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "tfc"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "createaquaeductus:aqueduct_channel"
+    },
+    {
+      "tag": "createaquaeductus:ingredients/copper_sheets"
+    }
+  ],
+  "result": {
+    "item": "createaquaeductus:aqueduct_outlet",
+    "count": 1
+  }
+}

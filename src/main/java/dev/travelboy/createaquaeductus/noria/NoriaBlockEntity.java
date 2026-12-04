@@ -13,7 +13,6 @@ import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -25,9 +24,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
 
 public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformation {
 	public enum Status {
@@ -192,25 +194,25 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.put("Tank", tank.writeToNBT(registries, new CompoundTag()));
+	protected void saveAdditional(CompoundTag tag) {
+		super.saveAdditional(tag);
+		tag.put("Tank", tank.writeToNBT(new CompoundTag()));
 		tag.putInt("Status", status.ordinal());
 		tag.putFloat("Rpm", AqStats.noria().rpm());
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		tank.readFromNBT(registries, tag.getCompound("Tank"));
+	public void load(CompoundTag tag) {
+		super.load(tag);
+		tank.readFromNBT(tag.getCompound("Tank"));
 		status = Status.values()[Math.floorMod(tag.getInt("Status"), Status.values().length)];
 		clientRpm = tag.getFloat("Rpm");
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag() {
 		CompoundTag tag = new CompoundTag();
-		saveAdditional(tag, registries);
+		saveAdditional(tag);
 		return tag;
 	}
 
@@ -218,5 +220,11 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 	@Override
 	public Packet<ClientGamePacketListener> getUpdatePacket() {
 		return ClientboundBlockEntityDataPacket.create(this);
+	}
+
+	/** The wheel reaches 3 blocks out from the hub. */
+	@Override
+	public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+		return new net.minecraft.world.phys.AABB(worldPosition).inflate(NoriaBlock.RADIUS + 1);
 	}
 }

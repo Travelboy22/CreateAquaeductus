@@ -10,8 +10,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraftforge.fluids.FluidStack;
 
 /** Small immediate-mode helpers: textured boxes and fluid quads, in the current pose (units = blocks). */
 public final class Draw {
@@ -22,7 +22,7 @@ public final class Draw {
 	}
 
 	public static TextureAtlasSprite sprite(String id) {
-		return sprite(ResourceLocation.parse(id));
+		return sprite(new ResourceLocation(id));
 	}
 
 	/** An axis-aligned box from (x0,y0,z0) to (x1,y1,z1), all six faces. */
@@ -51,7 +51,7 @@ public final class Draw {
 	public static void quad(PoseStack.Pose p, VertexConsumer vc, TextureAtlasSprite s, float x1, float y1, float z1, float x2, float y2,
 			float z2, float x3, float y3, float z3, float x4, float y4, float z4, float nx, float ny, float nz, float du, float dv,
 			int argb, int light) {
-		float u0 = s.getU(0), u1 = s.getU(du), v0 = s.getV(0), v1 = s.getV(dv);
+		float u0 = s.getU(0), u1 = s.getU(du * 16), v0 = s.getV(0), v1 = s.getV(dv * 16);
 		vertex(p, vc, x1, y1, z1, u0, v1, nx, ny, nz, argb, light);
 		vertex(p, vc, x2, y2, z2, u1, v1, nx, ny, nz, argb, light);
 		vertex(p, vc, x3, y3, z3, u1, v0, nx, ny, nz, argb, light);
@@ -60,16 +60,16 @@ public final class Draw {
 
 	private static void vertex(PoseStack.Pose p, VertexConsumer vc, float x, float y, float z, float u, float v, float nx, float ny,
 			float nz, int argb, int light) {
-		vc.addVertex(p, x, y, z).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
-			.setNormal(p, nx, ny, nz);
+		vc.vertex(p.pose(), x, y, z).color((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, (argb >>> 24) & 255).uv(u, v)
+			.overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(p.normal(), nx, ny, nz).endVertex();
 	}
 
 	/** Horizontal fluid surface at height y over the rectangle. */
 	public static void surface(PoseStack ms, VertexConsumer vc, TextureAtlasSprite s, float x0, float z0, float x1, float z1, float y,
 			int argb, int light) {
 		PoseStack.Pose p = ms.last();
-		float u0 = s.getU(x0 - (float) Math.floor(x0)), u1 = s.getU(Math.min(1, x1 - (float) Math.floor(x0)));
-		float v0 = s.getV(z0 - (float) Math.floor(z0)), v1 = s.getV(Math.min(1, z1 - (float) Math.floor(z0)));
+		float u0 = s.getU(16 * (x0 - (float) Math.floor(x0))), u1 = s.getU(16 * Math.min(1, x1 - (float) Math.floor(x0)));
+		float v0 = s.getV(16 * (z0 - (float) Math.floor(z0))), v1 = s.getV(16 * Math.min(1, z1 - (float) Math.floor(z0)));
 		vertex(p, vc, x0, y, z0, u0, v0, 0, 1, 0, argb, light);
 		vertex(p, vc, x0, y, z1, u0, v1, 0, 1, 0, argb, light);
 		vertex(p, vc, x1, y, z1, u1, v1, 0, 1, 0, argb, light);

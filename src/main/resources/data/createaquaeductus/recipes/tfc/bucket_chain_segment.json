@@ -1,0 +1,27 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "tfc"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "C",
+    "B",
+    "C"
+  ],
+  "key": {
+    "C": {
+      "tag": "createaquaeductus:ingredients/lifter_chains"
+    },
+    "B": {
+      "tag": "createaquaeductus:ingredients/lifter_buckets"
+    }
+  },
+  "result": {
+    "item": "createaquaeductus:bucket_chain_segment",
+    "count": 2
+  }
+}

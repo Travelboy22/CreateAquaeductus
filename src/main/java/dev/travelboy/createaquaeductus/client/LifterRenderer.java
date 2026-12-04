@@ -23,8 +23,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 /**
  * Draws the moving parts of a lifter along its whole body: the screw's blades, the chain pump's paddles, the bucket
@@ -230,12 +229,4 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		return 96;
 	}
 
-	@Override
-	public AABB getRenderBoundingBox(LifterHeadBlockEntity be) {
-		BlockPos pos = be.getBlockPos();
-		AABB box = new AABB(pos).inflate(1);
-		for (BlockPos p : be.body())
-			box = box.minmax(new AABB(p).inflate(1));
-		return box;
-	}
 }

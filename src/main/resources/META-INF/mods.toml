@@ -1,0 +1,46 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="createaquaeductus"
+version="${mod_version}"
+displayName="Create: Aquaeductus"
+authors="Travelboy22"
+description='''Ancient water lifting for Create and TerraFirmaCraft: Archimedes screws, Chinese chain pumps and bucket chains turned by Create rotation, river-driven norias, and sloped stone aqueducts that carry the water to cisterns, barrels and fountains. Every machine value, recipe and tag can be changed by datapack or KubeJS.'''
+
+[[dependencies.createaquaeductus]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.createaquaeductus]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1]"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.createaquaeductus]]
+    modId="create"
+    mandatory=true
+    versionRange="[6.0.8,6.1)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Patchouli: the De Aquaeductu guide book
+[[dependencies.createaquaeductus]]
+    modId="patchouli"
+    mandatory=true
+    versionRange="[1.20.1-81-FORGE,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.createaquaeductus]]
+    modId="tfc"
+    mandatory=false
+    versionRange="[3.0,)"
+    ordering="NONE"
+    side="BOTH"

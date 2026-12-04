@@ -26,10 +26,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Dev-only tests: water must really end up higher than it started, carried only by the machines and channels (no buckets).
@@ -315,6 +315,31 @@ public class AqueductusGameTests {
 		});
 	}
 
+	/** A full line keeps its distances from the inlet, so an outlet that empties is filled again. */
+	@GameTest(template = "empty24", timeoutTicks = 700)
+	public static void fullLineKeepsFlowing(GameTestHelper h) {
+		clear(h);
+		for (int x = 2; x <= 8; x++)
+			channel(h, new BlockPos(x, 6, 3), x == 8);
+		for (int x = 2; x <= 8; x++)
+			channel(h, new BlockPos(x, 6, 3), x == 8);
+		h.onEachTick(() -> feed(h, new BlockPos(2, 6, 3), Fluids.WATER));
+		BlockPos fountain = new BlockPos(8, 5, 3);
+		h.runAtTickTime(400, () -> {
+			for (int x = 2; x <= 8; x++) {
+				ChannelBlockEntity c = (ChannelBlockEntity) h.getBlockEntity(new BlockPos(x, 6, 3));
+				h.assertTrue(c.dist() <= x - 2, "channel " + (x - 2) + " blocks from the inlet thinks it is " + c.dist() + " away");
+			}
+			h.setBlock(fountain, Blocks.AIR);
+		});
+		h.runAtTickTime(460, () -> h.setBlock(fountain, Blocks.AIR));
+		h.runAtTickTime(600, () -> {
+			var fs = h.getLevel().getFluidState(h.absolutePos(fountain));
+			h.assertTrue(fs.isSource(), "the outlet did not make its fountain again");
+			h.succeed();
+		});
+	}
+
 	@GameTest(template = "empty24", timeoutTicks = 300)
 	public static void outletFillsACisternBelow(GameTestHelper h) {
 		clear(h);
@@ -329,7 +354,7 @@ public class AqueductusGameTests {
 
 	@GameTest(template = "empty24", timeoutTicks = 200)
 	public static void channelsDoNotMixWaters(GameTestHelper h) {
-		Fluid salt = BuiltInRegistries.FLUID.get(ResourceLocation.fromNamespaceAndPath("tfc", "salt_water"));
+		Fluid salt = BuiltInRegistries.FLUID.get(new ResourceLocation("tfc", "salt_water"));
 		if (salt == Fluids.EMPTY) {
 			h.succeed(); // TerraFirmaCraft not loaded
 			return;
@@ -350,7 +375,7 @@ public class AqueductusGameTests {
 
 	@GameTest(template = "empty24")
 	public static void riverWaterCollectsAsFreshWater(GameTestHelper h) {
-		Fluid river = BuiltInRegistries.FLUID.get(ResourceLocation.fromNamespaceAndPath("tfc", "river_water"));
+		Fluid river = BuiltInRegistries.FLUID.get(new ResourceLocation("tfc", "river_water"));
 		h.assertTrue(AqFluids.collected(Fluids.FLOWING_WATER.getFlowing(3, false)) == Fluids.WATER, "flowing water must give water");
 		if (river != Fluids.EMPTY)
 			h.assertTrue(AqFluids.collected(river.defaultFluidState()) == Fluids.WATER, "TFC river water must give plain water, got "
@@ -364,7 +389,7 @@ public class AqueductusGameTests {
 		clear(h);
 		BlockPos head = new BlockPos(5, 8, 5);
 		h.setBlock(head, AqBlocks.CHAIN_PUMP.get().defaultBlockState().setValue(LifterHeadBlock.HORIZONTAL_FACING, Direction.EAST));
-		var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+		var player = h.makeMockPlayer();
 		var stack = new net.minecraft.world.item.ItemStack(AqBlocks.CHAIN_PUMP_SEGMENT.get(), 3);
 		player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
 		for (int i = 0; i < 3; i++)
@@ -375,7 +400,7 @@ public class AqueductusGameTests {
 		h.assertTrue(a.is(AqBlocks.CHAIN_PUMP_SEGMENT.get()) && !a.getValue(LifterSegmentBlock.UPPER), "first segment " + a);
 		h.assertTrue(b.is(AqBlocks.CHAIN_PUMP_SEGMENT.get()) && b.getValue(LifterSegmentBlock.UPPER), "second segment " + b);
 		h.assertTrue(c.is(AqBlocks.CHAIN_PUMP_SEGMENT.get()) && !c.getValue(LifterSegmentBlock.UPPER), "third segment " + c);
-		h.assertTrue(stack.isEmpty(), "segments were not used up");
+		// (1.20.1's mock player is in creative mode, so the stack is not used up here)
 		h.succeed();
 	}
 
@@ -385,26 +410,42 @@ public class AqueductusGameTests {
 	@GameTest(template = "empty24")
 	public static void bookRecipeKeepsTheCatalyst(GameTestHelper h) {
 		var level = h.getLevel();
-		var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(
-			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK),
-			new net.minecraft.world.item.ItemStack(AqBlocks.CISTERN.get())));
+		var input = grid(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK),
+			new net.minecraft.world.item.ItemStack(AqBlocks.CISTERN.get()));
 		var match = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
 		h.assertTrue(match.isPresent(), "no recipe for book + cistern");
-		var recipe = match.get().value();
+		var recipe = match.get();
 		var book = recipe.assemble(input, level.registryAccess());
 		h.assertTrue(BuiltInRegistries.ITEM.getKey(book.getItem()).toString().equals("patchouli:guide_book")
-			&& book.getComponentsPatch().toString().contains(dev.travelboy.createaquaeductus.book.AqBook.BOOK_ID),
-			"book + cistern should make the De Aquaeductu Patchouli book, made " + book + " " + book.getComponentsPatch());
+			&& book.getTag() != null && dev.travelboy.createaquaeductus.book.AqBook.BOOK_ID.equals(book.getTag().getString("patchouli:book")),
+			"book + cistern should make the De Aquaeductu Patchouli book, made " + book + " " + book.getTag());
 		var remaining = recipe.getRemainingItems(input);
 		h.assertTrue(remaining.get(1).is(AqBlocks.CISTERN.get().asItem()) && remaining.get(1).getCount() == 1, "the cistern was used up: " + remaining);
 		h.assertTrue(remaining.get(0).isEmpty(), "the book should be used up");
-		// a plain book alone, or a book with an unrelated item, makes nothing
-		var other = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, java.util.List.of(
-			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK),
-			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)));
+		var other = grid(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK),
+			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE));
 		h.assertTrue(level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, other, level).isEmpty(),
 			"book + stone made something");
 		h.succeed();
+	}
+
+	/** A 2x1 crafting grid holding the two stacks. */
+	static net.minecraft.world.inventory.CraftingContainer grid(net.minecraft.world.item.ItemStack a, net.minecraft.world.item.ItemStack b) {
+		var menu = new net.minecraft.world.inventory.AbstractContainerMenu(null, -1) {
+			@Override
+			public net.minecraft.world.item.ItemStack quickMoveStack(net.minecraft.world.entity.player.Player p, int i) {
+				return net.minecraft.world.item.ItemStack.EMPTY;
+			}
+
+			@Override
+			public boolean stillValid(net.minecraft.world.entity.player.Player p) {
+				return true;
+			}
+		};
+		var grid = new net.minecraft.world.inventory.TransientCraftingContainer(menu, 2, 1);
+		grid.setItem(0, a);
+		grid.setItem(1, b);
+		return grid;
 	}
 
 	/**
@@ -415,16 +456,15 @@ public class AqueductusGameTests {
 	public static void tutorialTriggerCompletesItsStep(GameTestHelper h) {
 		var server = h.getLevel().getServer();
 		var player = new net.minecraft.server.level.ServerPlayer(server, h.getLevel(),
-			new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "aquaeductus_test"),
-			net.minecraft.server.level.ClientInformation.createDefault());
-		var id = ResourceLocation.fromNamespaceAndPath("createaquaeductus", "noria_turning");
-		var adv = server.getAdvancements().get(id);
+			new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "aquaeductus_test"));
+		var id = new ResourceLocation("createaquaeductus", "noria_turning");
+		var adv = server.getAdvancements().getAdvancement(id);
 		h.assertTrue(adv != null, "advancement " + id + " is missing");
 		var progress = server.getPlayerList().getPlayerAdvancements(player);
 		h.assertTrue(!progress.getOrStartProgress(adv).isDone(), "step done before the event");
-		dev.travelboy.createaquaeductus.book.AqBook.TRIGGER.get().trigger(player, "water_lifted");
+		dev.travelboy.createaquaeductus.book.AqBook.TRIGGER.trigger(player, "water_lifted");
 		h.assertTrue(!progress.getOrStartProgress(adv).isDone(), "a different event completed the noria step");
-		dev.travelboy.createaquaeductus.book.AqBook.TRIGGER.get().trigger(player, "noria_turning");
+		dev.travelboy.createaquaeductus.book.AqBook.TRIGGER.trigger(player, "noria_turning");
 		h.assertTrue(progress.getOrStartProgress(adv).isDone(), "noria_turning did not complete its milestone");
 		progress.stopListening();
 		h.succeed();

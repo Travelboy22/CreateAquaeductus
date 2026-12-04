@@ -1,0 +1,35 @@
+{
+  "conditions": [
+    {
+      "type": "forge:not",
+      "value": {
+        "type": "forge:mod_loaded",
+        "modid": "tfc"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "LRL",
+    "SAS"
+  ],
+  "key": {
+    "L": {
+      "tag": "minecraft:planks"
+    },
+    "R": {
+      "item": "minecraft:string"
+    },
+    "S": {
+      "item": "minecraft:copper_ingot"
+    },
+    "A": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "item": "createaquaeductus:chain_pump",
+    "count": 1
+  }
+}

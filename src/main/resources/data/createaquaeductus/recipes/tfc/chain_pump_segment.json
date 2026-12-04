@@ -1,0 +1,26 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "tfc"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "L L",
+    "LRL"
+  ],
+  "key": {
+    "L": {
+      "tag": "createaquaeductus:ingredients/lumber"
+    },
+    "R": {
+      "tag": "createaquaeductus:ingredients/ropes"
+    }
+  },
+  "result": {
+    "item": "createaquaeductus:chain_pump_segment",
+    "count": 4
+  }
+}

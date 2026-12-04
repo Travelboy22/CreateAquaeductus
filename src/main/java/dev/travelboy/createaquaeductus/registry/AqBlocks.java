@@ -11,20 +11,22 @@ import dev.travelboy.createaquaeductus.lifter.LifterKind;
 import dev.travelboy.createaquaeductus.lifter.LifterSegmentBlock;
 import dev.travelboy.createaquaeductus.lifter.LifterSegmentItem;
 import dev.travelboy.createaquaeductus.noria.NoriaBlock;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 public final class AqBlocks {
 	private AqBlocks() {}
 
-	public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CreateAquaeductus.MOD_ID);
-	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateAquaeductus.MOD_ID);
+	public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, CreateAquaeductus.MOD_ID);
+	public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, CreateAquaeductus.MOD_ID);
 
 	private static BlockBehaviour.Properties wood() {
 		return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion()
@@ -36,34 +38,33 @@ public final class AqBlocks {
 			.requiresCorrectToolForDrops().noOcclusion();
 	}
 
-	public static final DeferredBlock<LifterHeadBlock> ARCHIMEDES_SCREW = block("archimedes_screw",
+	public static final RegistryObject<LifterHeadBlock> ARCHIMEDES_SCREW = block("archimedes_screw",
 		() -> new LifterHeadBlock(LifterKind.ARCHIMEDES_SCREW, wood()));
-	public static final DeferredBlock<LifterSegmentBlock> ARCHIMEDES_SCREW_SEGMENT = segment("archimedes_screw_segment",
+	public static final RegistryObject<LifterSegmentBlock> ARCHIMEDES_SCREW_SEGMENT = segment("archimedes_screw_segment",
 		LifterKind.ARCHIMEDES_SCREW);
-	public static final DeferredBlock<LifterHeadBlock> CHAIN_PUMP = block("chain_pump",
+	public static final RegistryObject<LifterHeadBlock> CHAIN_PUMP = block("chain_pump",
 		() -> new LifterHeadBlock(LifterKind.CHAIN_PUMP, wood()));
-	public static final DeferredBlock<LifterSegmentBlock> CHAIN_PUMP_SEGMENT = segment("chain_pump_segment", LifterKind.CHAIN_PUMP);
-	public static final DeferredBlock<LifterHeadBlock> BUCKET_CHAIN = block("bucket_chain",
+	public static final RegistryObject<LifterSegmentBlock> CHAIN_PUMP_SEGMENT = segment("chain_pump_segment", LifterKind.CHAIN_PUMP);
+	public static final RegistryObject<LifterHeadBlock> BUCKET_CHAIN = block("bucket_chain",
 		() -> new LifterHeadBlock(LifterKind.BUCKET_CHAIN, wood()));
-	public static final DeferredBlock<LifterSegmentBlock> BUCKET_CHAIN_SEGMENT = segment("bucket_chain_segment",
+	public static final RegistryObject<LifterSegmentBlock> BUCKET_CHAIN_SEGMENT = segment("bucket_chain_segment",
 		LifterKind.BUCKET_CHAIN);
-	public static final DeferredBlock<NoriaBlock> NORIA = block("noria", () -> new NoriaBlock(wood()));
+	public static final RegistryObject<NoriaBlock> NORIA = block("noria", () -> new NoriaBlock(wood()));
 
-	public static final DeferredBlock<ChannelBlock> AQUEDUCT_CHANNEL = block("aqueduct_channel", () -> new ChannelBlock(false, stone()));
-	public static final DeferredBlock<ChannelBlock> AQUEDUCT_OUTLET = block("aqueduct_outlet", () -> new ChannelBlock(true, stone()));
-	public static final DeferredBlock<CisternBlock> CISTERN = block("cistern", () -> new CisternBlock(stone()));
-	public static final DeferredBlock<ArchBlock> AQUEDUCT_ARCH = block("aqueduct_arch", () -> new ArchBlock(stone()));
+	public static final RegistryObject<ChannelBlock> AQUEDUCT_CHANNEL = block("aqueduct_channel", () -> new ChannelBlock(false, stone()));
+	public static final RegistryObject<ChannelBlock> AQUEDUCT_OUTLET = block("aqueduct_outlet", () -> new ChannelBlock(true, stone()));
+	public static final RegistryObject<CisternBlock> CISTERN = block("cistern", () -> new CisternBlock(stone()));
+	public static final RegistryObject<ArchBlock> AQUEDUCT_ARCH = block("aqueduct_arch", () -> new ArchBlock(stone()));
 
-	private static <B extends Block> DeferredBlock<B> block(String name, Supplier<B> factory) {
-		DeferredBlock<B> b = BLOCKS.register(name, factory);
-		ITEMS.registerSimpleBlockItem(b);
+	private static <B extends Block> RegistryObject<B> block(String name, Supplier<B> factory) {
+		RegistryObject<B> b = BLOCKS.register(name, factory);
+		ITEMS.register(name, () -> new BlockItem(b.get(), new Item.Properties()));
 		return b;
 	}
 
-	private static DeferredBlock<LifterSegmentBlock> segment(String name, LifterKind kind) {
-		DeferredBlock<LifterSegmentBlock> b = BLOCKS.register(name, () -> new LifterSegmentBlock(kind, wood()));
+	private static RegistryObject<LifterSegmentBlock> segment(String name, LifterKind kind) {
+		RegistryObject<LifterSegmentBlock> b = BLOCKS.register(name, () -> new LifterSegmentBlock(kind, wood()));
 		ITEMS.register(name, () -> new LifterSegmentItem(b.get(), new Item.Properties()));
 		return b;
 	}
-
 }

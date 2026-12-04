@@ -1,11 +1,11 @@
-# Create: Aquaeductus (NeoForge 1.21.1)
+# Create: Aquaeductus (Forge 1.20.1)
 
 Ancient ways to lift and carry water, for [Create](https://modrinth.com/mod/create) and
 [TerraFirmaCraft](https://modrinth.com/mod/terrafirmacraft). Lift river water up a hill with an Archimedes screw, a
 Chinese chain pump, a bucket chain or a river-driven noria, then carry it in sloped stone aqueducts to cisterns, barrels
 and fountains. You don't need to pick up or place any water source blocks.
 
-This branch is the **Minecraft 1.21.1 / NeoForge** version.
+This branch is the **Minecraft 1.20.1 / Forge** version. The NeoForge 1.21.1 version is on the [`1.21.1` branch](../../tree/1.21.1).
 
 ![A noria, an Archimedes screw, a chain pump and a bucket chain at a TFC river, feeding an aqueduct bridge](docs/screenshots/riverside.png)
 
@@ -108,11 +108,11 @@ leaves out keeps its default.
 **Recipes:** `createaquaeductus:tfc/<block>` with TerraFirmaCraft, `createaquaeductus:vanilla/<block>` without it.
 
 [`examples/kubejs/server_scripts/aquaeductus.js`](examples/kubejs/server_scripts/aquaeductus.js) shows all three for
-KubeJS 7: machine values through `ServerEvents.generateData`, tags, and replacing a recipe.
+KubeJS 6: machine values through `ServerEvents.highPriorityData`, tags, and replacing a recipe.
 
 ## Compatibility
 
-- Requires Create 6.0.10 or newer (6.0.x). TerraFirmaCraft is optional; the mod has no code dependency on it.
+- Requires Create 6.0.8 or newer (6.0.x). TerraFirmaCraft (3.2) is optional; the mod has no code dependency on it.
 - Requires [Patchouli](https://modrinth.com/mod/patchouli) for the guide book. TerraFirmaCraft already needs it.
 - Fills and drains any block with a NeoForge fluid handler: TFC barrels, Create tanks, basins and pipes, and other
   mods' tanks.
@@ -120,14 +120,14 @@ KubeJS 7: machine values through `ServerEvents.generateData`, tags, and replacin
 
 ## Building
 
-You need Java 21 or newer. Gradle downloads a matching JDK automatically if none is installed.
+You need Java 17 or newer. Gradle downloads a matching JDK automatically if none is installed.
 
 ```sh
 ./gradlew build
 ```
 
 The mod jar is written to `build/libs/`. `./gradlew runClient` starts a development client with Create, Patchouli and
-TerraFirmaCraft (add `-PnoTfc` to leave TFC out).
+TerraFirmaCraft (add `-PnoTfc` to leave TFC out, `-PwithKubeJS` to add KubeJS 6).
 
 `./gradlew runGameTestServer` runs the automated tests:
 - each lifter raising water (to 16 blocks for the bucket chain);

@@ -1,8 +1,8 @@
 package dev.travelboy.createaquaeductus.client;
 
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 
 public final class AqClient {
 	private AqClient() {}

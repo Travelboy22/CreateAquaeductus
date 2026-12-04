@@ -14,9 +14,10 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /** Which fluids the machines move, and the small world/fluid helpers they share. */
 public final class AqFluids {
@@ -45,6 +46,13 @@ public final class AqFluids {
 		return !stack.isEmpty() && stack.getFluid().is(LIFTABLE);
 	}
 
+	/** A copy of the stack with another amount. */
+	public static FluidStack withAmount(FluidStack stack, int amount) {
+		FluidStack copy = stack.copy();
+		copy.setAmount(amount);
+		return copy;
+	}
+
 	/** True when the water at this spot is moving: flowing water, or TFC river water with a current. */
 	public static boolean hasCurrent(Level level, BlockPos pos, FluidState state) {
 		if (state.isEmpty())
@@ -56,7 +64,8 @@ public final class AqFluids {
 
 	@Nullable
 	public static IFluidHandler handler(Level level, BlockPos pos, @Nullable Direction side) {
-		return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
+		BlockEntity be = level.getBlockEntity(pos);
+		return be == null ? null : be.getCapability(ForgeCapabilities.FLUID_HANDLER, side).orElse(null);
 	}
 
 	/**
@@ -73,7 +82,7 @@ public final class AqFluids {
 		if (existing.isSource() && existing.getType().isSame(fluid))
 			return false;
 		if (there.getBlock() instanceof LiquidBlockContainer container && !there.isAir()) {
-			if (existing.isEmpty() && container.canPlaceLiquid(null, level, pos, there, fluid))
+			if (existing.isEmpty() && container.canPlaceLiquid(level, pos, there, fluid))
 				return container.placeLiquid(level, pos, there, source);
 			if (!there.canBeReplaced(fluid))
 				return false;

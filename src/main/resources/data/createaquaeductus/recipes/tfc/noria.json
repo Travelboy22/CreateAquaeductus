@@ -1,0 +1,30 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "tfc"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PLP",
+    "LAL",
+    "PLP"
+  ],
+  "key": {
+    "P": {
+      "tag": "createaquaeductus:ingredients/noria_pots"
+    },
+    "L": {
+      "tag": "createaquaeductus:ingredients/lumber"
+    },
+    "A": {
+      "tag": "createaquaeductus:ingredients/axles"
+    }
+  },
+  "result": {
+    "item": "createaquaeductus:noria",
+    "count": 1
+  }
+}

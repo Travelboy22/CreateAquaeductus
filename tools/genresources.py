@@ -183,7 +183,7 @@ item_model('aqueduct_arch', f'{MOD}:block/aqueduct_arch_single')
 BLOCKS = ['archimedes_screw', 'archimedes_screw_segment', 'chain_pump', 'chain_pump_segment', 'bucket_chain',
           'bucket_chain_segment', 'noria', 'aqueduct_channel', 'aqueduct_outlet', 'cistern', 'aqueduct_arch']
 for b in BLOCKS:
-    write(os.path.join(D, 'loot_table', 'blocks', b + '.json'), {
+    write(os.path.join(D, 'loot_tables', 'blocks', b + '.json'), {
         'type': 'minecraft:block',
         'pools': [{'rolls': 1, 'bonus_rolls': 0, 'entries': [{'type': 'minecraft:item', 'name': f'{MOD}:{b}'}],
                    'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
@@ -192,9 +192,9 @@ for b in BLOCKS:
 WOODEN = ['archimedes_screw', 'archimedes_screw_segment', 'chain_pump', 'chain_pump_segment', 'bucket_chain',
           'bucket_chain_segment', 'noria']
 STONEY = ['aqueduct_channel', 'aqueduct_outlet', 'cistern', 'aqueduct_arch']
-write(os.path.join(ROOT, 'data', 'minecraft', 'tags', 'block', 'mineable', 'axe.json'), {'values': [f'{MOD}:{b}' for b in WOODEN]})
-write(os.path.join(ROOT, 'data', 'minecraft', 'tags', 'block', 'mineable', 'pickaxe.json'), {'values': [f'{MOD}:{b}' for b in STONEY]})
-write(os.path.join(ROOT, 'data', 'create', 'tags', 'block', 'wrench_pickup.json'),
+write(os.path.join(ROOT, 'data', 'minecraft', 'tags', 'blocks', 'mineable', 'axe.json'), {'values': [f'{MOD}:{b}' for b in WOODEN]})
+write(os.path.join(ROOT, 'data', 'minecraft', 'tags', 'blocks', 'mineable', 'pickaxe.json'), {'values': [f'{MOD}:{b}' for b in STONEY]})
+write(os.path.join(ROOT, 'data', 'create', 'tags', 'blocks', 'wrench_pickup.json'),
       {'values': [f'{MOD}:{b}' for b in WOODEN]})
 
 
@@ -202,14 +202,14 @@ def opt(i):
     return {'id': i, 'required': False}
 
 
-write(os.path.join(D, 'tags', 'fluid', 'liftable.json'), {'values': [
+write(os.path.join(D, 'tags', 'fluids', 'liftable.json'), {'values': [
     'minecraft:water', 'minecraft:flowing_water', opt('tfc:river_water'), opt('tfc:salt_water'), opt('tfc:flowing_salt_water'),
     opt('tfc:spring_water'), opt('tfc:flowing_spring_water')]})
-write(os.path.join(D, 'tags', 'fluid', 'not_from_world.json'), {'values': []})
+write(os.path.join(D, 'tags', 'fluids', 'not_from_world.json'), {'values': []})
 
 LIFTERS = ['archimedes_screw', 'chain_pump', 'bucket_chain']
 SEGMENTS = [n + '_segment' for n in LIFTERS]
-for kind in ('item', 'block'):
+for kind in ('items', 'blocks'):
     write(os.path.join(D, 'tags', kind, 'lifters.json'), {'values': [f'{MOD}:{b}' for b in LIFTERS + ['noria']]})
     write(os.path.join(D, 'tags', kind, 'lifter_segments.json'), {'values': [f'{MOD}:{b}' for b in SEGMENTS]})
     write(os.path.join(D, 'tags', kind, 'aqueduct_parts.json'), {'values': [f'{MOD}:{b}' for b in STONEY]})
@@ -231,13 +231,13 @@ ING = {
     'ropes': [opt('tfc:jute_fiber')],
 }
 for name, values in ING.items():
-    write(os.path.join(D, 'tags', 'item', 'ingredients', name + '.json'), {'values': values})
+    write(os.path.join(D, 'tags', 'items', 'ingredients', name + '.json'), {'values': values})
 
 # ---------------------------------------------------------------- recipes
 # Two sets: recipe/tfc/* (loaded with TerraFirmaCraft, using the ingredient tags above) and recipe/vanilla/* (loaded
 # without it, using vanilla and Create items).
-TFC = [{'type': 'neoforge:mod_loaded', 'modid': 'tfc'}]
-NO_TFC = [{'type': 'neoforge:not', 'value': {'type': 'neoforge:mod_loaded', 'modid': 'tfc'}}]
+TFC = [{'type': 'forge:mod_loaded', 'modid': 'tfc'}]
+NO_TFC = [{'type': 'forge:not', 'value': {'type': 'forge:mod_loaded', 'modid': 'tfc'}}]
 
 
 def ing(v):
@@ -251,19 +251,19 @@ def ing(v):
 
 
 def shaped(folder, cond, name, pattern, key, count=1):
-    write(os.path.join(D, 'recipe', folder, name + '.json'), {
-        'neoforge:conditions': cond,
+    write(os.path.join(D, 'recipes', folder, name + '.json'), {
+        'conditions': cond,
         'type': 'minecraft:crafting_shaped', 'category': 'building', 'pattern': pattern,
         'key': {k: ing(v) for k, v in key.items()},
-        'result': {'id': f'{MOD}:{name}', 'count': count}})
+        'result': {'item': f'{MOD}:{name}', 'count': count}})
 
 
 def shapeless(folder, cond, name, ings, count=1):
-    write(os.path.join(D, 'recipe', folder, name + '.json'), {
-        'neoforge:conditions': cond,
+    write(os.path.join(D, 'recipes', folder, name + '.json'), {
+        'conditions': cond,
         'type': 'minecraft:crafting_shapeless', 'category': 'building',
         'ingredients': [ing(i) for i in ings],
-        'result': {'id': f'{MOD}:{name}', 'count': count}})
+        'result': {'item': f'{MOD}:{name}', 'count': count}})
 
 
 # TFC. Aqueduct parts and the noria: bronze age, no Create needed.
@@ -340,9 +340,9 @@ print('resources generated')
 
 # ================================================================ De Aquaeductu (Patchouli guide book)
 # Names and paths that differ between the 1.21.1 and 1.20.1 branches
-V = {'recipe_dir': 'recipe', 'adv_dir': 'advancement', 'tag_items': 'item',
-     'book_result': {'id': 'patchouli:guide_book', 'components': {'patchouli:book': f'{MOD}:de_aquaeductu'}},
-     'icon': lambda i: {'id': i}}
+V = {'recipe_dir': 'recipes', 'adv_dir': 'advancements', 'tag_items': 'items',
+     'book_result': {'item': 'patchouli:guide_book', 'nbt': {'patchouli:book': f'{MOD}:de_aquaeductu'}},
+     'icon': lambda i: {'item': i}}
 BOOK = 'de_aquaeductu'
 PB = os.path.join(A, 'patchouli_books', BOOK, 'en_us')
 

@@ -2,8 +2,6 @@ package dev.travelboy.createaquaeductus.noria;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.mojang.serialization.MapCodec;
-
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,10 +37,6 @@ public class NoriaBlock extends BaseEntityBlock {
 		registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X));
 	}
 
-	@Override
-	protected MapCodec<? extends BaseEntityBlock> codec() {
-		throw new UnsupportedOperationException();
-	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -56,12 +50,12 @@ public class NoriaBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected RenderShape getRenderShape(BlockState state) {
+	public RenderShape getRenderShape(BlockState state) {
 		return RenderShape.MODEL;
 	}
 
 	@Override
-	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
 		return state.getValue(AXIS) == Direction.Axis.X ? X : Z;
 	}
 

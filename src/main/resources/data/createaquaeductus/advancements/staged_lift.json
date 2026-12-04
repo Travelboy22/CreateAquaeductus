@@ -1,0 +1,24 @@
+{
+  "parent": "createaquaeductus:root",
+  "display": {
+    "icon": {
+      "item": "createaquaeductus:cistern"
+    },
+    "title": {
+      "translate": "advancements.createaquaeductus.staged_lift.title"
+    },
+    "description": {
+      "translate": "advancements.createaquaeductus.staged_lift.description"
+    },
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "event": {
+      "trigger": "createaquaeductus:waterworks",
+      "conditions": {
+        "event": "staged_lift"
+      }
+    }
+  }
+}

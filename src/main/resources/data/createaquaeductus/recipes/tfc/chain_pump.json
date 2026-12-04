@@ -1,0 +1,32 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "tfc"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "LRL",
+    "SAS"
+  ],
+  "key": {
+    "L": {
+      "tag": "createaquaeductus:ingredients/lumber"
+    },
+    "R": {
+      "tag": "createaquaeductus:ingredients/ropes"
+    },
+    "S": {
+      "tag": "createaquaeductus:ingredients/bronze_sheets"
+    },
+    "A": {
+      "tag": "createaquaeductus:ingredients/axles"
+    }
+  },
+  "result": {
+    "item": "createaquaeductus:chain_pump",
+    "count": 1
+  }
+}

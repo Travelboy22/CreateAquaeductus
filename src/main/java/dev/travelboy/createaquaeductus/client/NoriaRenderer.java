@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.minecraft.world.phys.AABB;
 
 /** The noria wheel: spokes, a double rim and clay pots, turning about the hub's axle. */
 public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
@@ -71,8 +70,4 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 		return true;
 	}
 
-	@Override
-	public AABB getRenderBoundingBox(NoriaBlockEntity be) {
-		return new AABB(be.getBlockPos()).inflate(NoriaBlock.RADIUS + 1);
-	}
 }

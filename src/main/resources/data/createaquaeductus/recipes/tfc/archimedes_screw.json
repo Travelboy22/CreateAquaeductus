@@ -1,0 +1,29 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "tfc"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "LSL",
+    "LAL"
+  ],
+  "key": {
+    "L": {
+      "tag": "createaquaeductus:ingredients/lumber"
+    },
+    "S": {
+      "tag": "createaquaeductus:ingredients/bronze_sheets"
+    },
+    "A": {
+      "tag": "createaquaeductus:ingredients/axles"
+    }
+  },
+  "result": {
+    "item": "createaquaeductus:archimedes_screw",
+    "count": 1
+  }
+}

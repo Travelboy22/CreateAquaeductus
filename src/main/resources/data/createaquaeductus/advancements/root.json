@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "createaquaeductus:aqueduct_channel"
+    },
+    "title": {
+      "translate": "advancements.createaquaeductus.root.title"
+    },
+    "description": {
+      "translate": "advancements.createaquaeductus.root.description"
+    },
+    "background": "minecraft:textures/block/stone_bricks.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "piece": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "tag": "createaquaeductus:guide_catalysts"
+          }
+        ]
+      }
+    }
+  }
+}

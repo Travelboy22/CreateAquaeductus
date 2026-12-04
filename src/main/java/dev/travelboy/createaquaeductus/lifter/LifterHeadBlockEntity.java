@@ -15,14 +15,16 @@ import dev.travelboy.createaquaeductus.data.AqStats;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
 
 public class LifterHeadBlockEntity extends KineticBlockEntity {
 	public enum Status {
@@ -238,9 +240,9 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 		boolean pouringNow = pourTicks > 0;
 		float flowPerSecond = now == Status.WORKING ? (float) (stats.flowPerRpm() * speed * 20) : 0;
 
-		FluidStack fluidNow = tank.isEmpty() ? FluidStack.EMPTY : tank.getFluid().copyWithAmount(1);
+		FluidStack fluidNow = tank.isEmpty() ? FluidStack.EMPTY : AqFluids.withAmount(tank.getFluid(), 1);
 		if (now != status || pouringNow != pouring || flowPerSecond != lastFlowPerSecond
-				|| !FluidStack.isSameFluidSameComponents(fluidNow, shownFluid)) {
+				|| !fluidNow.isFluidEqual(shownFluid)) {
 			if (now == Status.WORKING && status != Status.WORKING) {
 				WaterworksTrigger.fireNear(level, worldPosition, "water_lifted");
 				if (lift >= 10)
@@ -258,9 +260,9 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 	}
 
 	@Override
-	protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-		super.write(tag, registries, clientPacket);
-		tag.put("Tank", tank.writeToNBT(registries, new CompoundTag()));
+	protected void write(CompoundTag tag, boolean clientPacket) {
+		super.write(tag, clientPacket);
+		tag.put("Tank", tank.writeToNBT(new CompoundTag()));
 		tag.putDouble("FlowCarry", flowCarry);
 		tag.putInt("WorldDrawn", worldDrawn);
 		if (clientPacket) {
@@ -269,14 +271,14 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			tag.putBoolean("Pouring", pouring);
 			tag.putFloat("FlowPerSecond", lastFlowPerSecond);
 			if (!shownFluid.isEmpty())
-				tag.put("ShownFluid", shownFluid.save(registries));
+				tag.put("ShownFluid", shownFluid.writeToNBT(new CompoundTag()));
 		}
 	}
 
 	@Override
-	protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-		super.read(tag, registries, clientPacket);
-		tank.readFromNBT(registries, tag.getCompound("Tank"));
+	protected void read(CompoundTag tag, boolean clientPacket) {
+		super.read(tag, clientPacket);
+		tank.readFromNBT(tag.getCompound("Tank"));
 		flowCarry = tag.getDouble("FlowCarry");
 		worldDrawn = tag.getInt("WorldDrawn");
 		if (clientPacket) {
@@ -284,7 +286,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			syncedImpact = tag.getFloat("Impact");
 			pouring = tag.getBoolean("Pouring");
 			lastFlowPerSecond = tag.getFloat("FlowPerSecond");
-			shownFluid = tag.contains("ShownFluid") ? FluidStack.parseOptional(registries, tag.getCompound("ShownFluid")) : FluidStack.EMPTY;
+			shownFluid = tag.contains("ShownFluid") ? FluidStack.loadFluidStackFromNBT(tag.getCompound("ShownFluid")) : FluidStack.EMPTY;
 		}
 	}
 
@@ -301,12 +303,31 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			tooltip.add(Component.literal("     ").append(Component.translatable("createaquaeductus.goggles.flow",
 				Math.round(lastFlowPerSecond))).withStyle(ChatFormatting.DARK_GRAY));
 		if (!shownFluid.isEmpty())
-			tooltip.add(Component.literal("     ").append(shownFluid.getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+			tooltip.add(Component.literal("     ").append(shownFluid.getDisplayName()).withStyle(ChatFormatting.DARK_GRAY));
 		return true;
 	}
 
-	@Nullable
-	public IFluidHandler capability(@Nullable Direction side) {
-		return side == null || side == facing() ? output : null;
+	private final LazyOptional<IFluidHandler> outputCap = LazyOptional.of(() -> output);
+
+	@Override
+	public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
+		if (cap == ForgeCapabilities.FLUID_HANDLER && (side == null || side == facing()))
+			return outputCap.cast();
+		return super.getCapability(cap, side);
+	}
+
+	@Override
+	public void invalidateCaps() {
+		super.invalidateCaps();
+		outputCap.invalidate();
+	}
+
+	/** The renderer draws the whole body, which reaches well outside the head's block. */
+	@Override
+	public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+		net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(worldPosition).inflate(1);
+		for (BlockPos p : body)
+			box = box.minmax(new net.minecraft.world.phys.AABB(p).inflate(1));
+		return box;
 	}
 }

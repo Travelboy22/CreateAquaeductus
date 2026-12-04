@@ -5,33 +5,37 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.api.stress.BlockStressValues;
 
+import dev.travelboy.createaquaeductus.book.AqBook;
 import dev.travelboy.createaquaeductus.client.AqClient;
 import dev.travelboy.createaquaeductus.data.AqStats;
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
 import dev.travelboy.createaquaeductus.registry.AqBlocks;
 import dev.travelboy.createaquaeductus.registry.AqCreativeTab;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 
 @Mod(CreateAquaeductus.MOD_ID)
 public class CreateAquaeductus {
 	public static final String MOD_ID = "createaquaeductus";
 	public static final Logger LOGGER = LogUtils.getLogger();
 
-	public CreateAquaeductus(IEventBus modBus, ModContainer container) {
+	public CreateAquaeductus() {
+		IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
 		AqBlocks.BLOCKS.register(modBus);
 		AqBlocks.ITEMS.register(modBus);
 		AqBlockEntities.TYPES.register(modBus);
 		AqCreativeTab.TABS.register(modBus);
-		dev.travelboy.createaquaeductus.book.AqBook.register(modBus);
-		modBus.addListener(AqBlockEntities::registerCapabilities);
-		modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(CreateAquaeductus::registerStress));
-		NeoForge.EVENT_BUS.addListener(AqStats::onAddReloadListeners);
+		AqBook.register(modBus);
+		modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
+			registerStress();
+			AqBook.registerTrigger();
+		}));
+		MinecraftForge.EVENT_BUS.addListener(AqStats::onAddReloadListeners);
 
 		if (FMLEnvironment.dist.isClient())
 			AqClient.init(modBus);
@@ -45,6 +49,6 @@ public class CreateAquaeductus {
 	}
 
 	public static ResourceLocation id(String path) {
-		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+		return new ResourceLocation(MOD_ID, path);
 	}
 }

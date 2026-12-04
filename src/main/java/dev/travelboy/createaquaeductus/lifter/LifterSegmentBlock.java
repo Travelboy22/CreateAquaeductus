@@ -1,7 +1,5 @@
 package dev.travelboy.createaquaeductus.lifter;
 
-import com.mojang.serialization.MapCodec;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -36,10 +34,6 @@ public class LifterSegmentBlock extends HorizontalDirectionalBlock {
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(UPPER, false));
 	}
 
-	@Override
-	protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-		throw new UnsupportedOperationException();
-	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -53,7 +47,7 @@ public class LifterSegmentBlock extends HorizontalDirectionalBlock {
 	}
 
 	@Override
-	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
 		return switch (kind) {
 			case CHAIN_PUMP -> state.getValue(UPPER) ? UPPER_HALF : LOWER_HALF;
 			case BUCKET_CHAIN -> SHAFT;
@@ -62,7 +56,7 @@ public class LifterSegmentBlock extends HorizontalDirectionalBlock {
 	}
 
 	@Override
-	protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+	public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
 		return true;
 	}
 

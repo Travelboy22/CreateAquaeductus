@@ -1,41 +1,62 @@
 package dev.travelboy.createaquaeductus.book;
 
-import java.util.Optional;
+import com.google.gson.JsonObject;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-
+import dev.travelboy.createaquaeductus.CreateAquaeductus;
+import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.critereon.DeserializationContext;
+import net.minecraft.advancements.critereon.SerializationContext;
 import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.util.FakePlayer;
+import net.minecraftforge.common.util.FakePlayer;
 
 /**
  * Advancement criterion {@code createaquaeductus:waterworks} with an {@code event} name, fired for players near a
- * machine when it does something for the first time after starting. Used by the tutorials in De Aquaeductu.
+ * machine when it does something for the first time after starting. Used by De Aquaeductu's milestones.
  * <p>Events: {@code noria_turning}, {@code water_lifted}, {@code lifted_high} (one lifter, 10 or more blocks),
  * {@code staged_lift} (a lifter drawing from a tank), {@code aqueduct_step} (water pouring down a step),
  * {@code fountain} (an outlet making a water source).
  */
 public class WaterworksTrigger extends SimpleCriterionTrigger<WaterworksTrigger.Instance> {
+	public static final ResourceLocation ID = CreateAquaeductus.id("waterworks");
 	/** How far from the machine a player may be. */
 	private static final double NEARBY = 32;
 
-	public record Instance(Optional<ContextAwarePredicate> player, String event) implements SimpleInstance {
-		public static final Codec<Instance> CODEC = RecordCodecBuilder.create(i -> i.group(
-			EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Instance::player),
-			Codec.STRING.fieldOf("event").forGetter(Instance::event)
-		).apply(i, Instance::new));
+	public static class Instance extends AbstractCriterionTriggerInstance {
+		private final String event;
+
+		public Instance(ContextAwarePredicate player, String event) {
+			super(ID, player);
+			this.event = event;
+		}
+
+		public String event() {
+			return event;
+		}
+
+		@Override
+		public JsonObject serializeToJson(SerializationContext ctx) {
+			JsonObject json = super.serializeToJson(ctx);
+			json.addProperty("event", event);
+			return json;
+		}
 	}
 
 	@Override
-	public Codec<Instance> codec() {
-		return Instance.CODEC;
+	public ResourceLocation getId() {
+		return ID;
+	}
+
+	@Override
+	protected Instance createInstance(JsonObject json, ContextAwarePredicate player, DeserializationContext ctx) {
+		return new Instance(player, GsonHelper.getAsString(json, "event"));
 	}
 
 	public void trigger(ServerPlayer player, String event) {
@@ -48,6 +69,6 @@ public class WaterworksTrigger extends SimpleCriterionTrigger<WaterworksTrigger.
 			return;
 		for (ServerPlayer p : server.getEntitiesOfClass(ServerPlayer.class, new AABB(pos).inflate(NEARBY)))
 			if (!(p instanceof FakePlayer))
-				AqBook.TRIGGER.get().trigger(p, event);
+				AqBook.TRIGGER.trigger(p, event);
 	}
 }
