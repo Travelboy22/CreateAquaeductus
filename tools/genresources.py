@@ -6,6 +6,7 @@ Hand-written files are not touched; everything this script writes is listed in G
 import json
 import math
 import os
+import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources')
@@ -513,6 +514,22 @@ for n, (cat, eid, name, icon, adv, paras, blocks) in enumerate(ENTRIES):
     if eid == 'introduction':
         entry['priority'] = True
     write(os.path.join(PB, 'entries', cat, eid + '.json'), entry)
+
+# ================================================================ Ponder scene text
+# Ponder looks its text up in the lang file: <mod>.ponder.<scene>.header for the title, then text_1, text_2, ... in the
+# order the scene shows them. Read them straight from the scene code so there is one copy of each sentence.
+PONDER_JAVA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'java', 'dev', 'travelboy',
+                           MOD, 'ponder', 'AqPonderScenes.java')
+with open(PONDER_JAVA, encoding='utf-8') as f:
+    _src = f.read()
+for _chunk in _src.split('scene.title(')[1:]:
+    _m = re.match(r'"([a-z_]+)", "([^"]+)"\)', _chunk)
+    _scene = _m.group(1)
+    LANG[f'{MOD}.ponder.{_scene}.header'] = _m.group(2)
+    for _i, _t in enumerate(re.findall(r'\.text\("([^"]*)"\)', _chunk), 1):
+        LANG[f'{MOD}.ponder.{_scene}.text_{_i}'] = _t
+LANG[f'{MOD}.ponder.tag.aqueductus'] = 'Aquaeductus'
+LANG[f'{MOD}.ponder.tag.aqueductus.description'] = 'Ancient ways to lift water and carry it in aqueducts'
 
 for k, v in LANG.items():
     for bad in ('\u2014', '\u2013'):

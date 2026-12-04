@@ -1,14 +1,18 @@
 package dev.travelboy.createaquaeductus.client;
 
+import dev.travelboy.createaquaeductus.ponder.AqPonderPlugin;
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
+import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 public final class AqClient {
 	private AqClient() {}
 
 	public static void init(IEventBus modBus) {
 		modBus.addListener(AqClient::renderers);
+		modBus.addListener((FMLClientSetupEvent e) -> PonderIndex.addPlugin(new AqPonderPlugin()));
 	}
 
 	private static void renderers(EntityRenderersEvent.RegisterRenderers event) {
