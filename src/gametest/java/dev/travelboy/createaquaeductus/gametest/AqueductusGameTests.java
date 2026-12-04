@@ -315,6 +315,31 @@ public class AqueductusGameTests {
 		});
 	}
 
+	/** A full line keeps its distances from the inlet, so an outlet that empties is filled again. */
+	@GameTest(template = "empty24", timeoutTicks = 700)
+	public static void fullLineKeepsFlowing(GameTestHelper h) {
+		clear(h);
+		for (int x = 2; x <= 8; x++)
+			channel(h, new BlockPos(x, 6, 3), x == 8);
+		for (int x = 2; x <= 8; x++)
+			channel(h, new BlockPos(x, 6, 3), x == 8);
+		h.onEachTick(() -> feed(h, new BlockPos(2, 6, 3), Fluids.WATER));
+		BlockPos fountain = new BlockPos(8, 5, 3);
+		h.runAtTickTime(400, () -> {
+			for (int x = 2; x <= 8; x++) {
+				ChannelBlockEntity c = (ChannelBlockEntity) h.getBlockEntity(new BlockPos(x, 6, 3));
+				h.assertTrue(c.dist() <= x - 2, "channel " + (x - 2) + " blocks from the inlet thinks it is " + c.dist() + " away");
+			}
+			h.setBlock(fountain, Blocks.AIR);
+		});
+		h.runAtTickTime(460, () -> h.setBlock(fountain, Blocks.AIR));
+		h.runAtTickTime(600, () -> {
+			var fs = h.getLevel().getFluidState(h.absolutePos(fountain));
+			h.assertTrue(fs.isSource(), "the outlet did not make its fountain again");
+			h.succeed();
+		});
+	}
+
 	@GameTest(template = "empty24", timeoutTicks = 300)
 	public static void outletFillsACisternBelow(GameTestHelper h) {
 		clear(h);

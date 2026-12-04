@@ -255,8 +255,10 @@ public class ChannelBlockEntity extends BlockEntity {
 		@Override
 		public int fill(FluidStack resource, FluidAction action) {
 			int filled = super.fill(resource, action);
-			if (filled > 0 && action.execute())
-				fedTicks = 2;
+			// Any real attempt to pour water in counts as an inflow, even when this channel is full and takes nothing:
+			// a full line must keep knowing where its water comes from.
+			if (action.execute() && AqFluids.isLiftable(resource))
+				fedTicks = 20;
 			return filled;
 		}
 
