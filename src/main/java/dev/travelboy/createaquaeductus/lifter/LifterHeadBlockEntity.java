@@ -166,6 +166,15 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 
 		if (level.isClientSide)
 			return;
+		// the chain pump draws its trough along its sections: make sure they know (they hide their own loose trough)
+		if (kind == LifterKind.CHAIN_PUMP)
+			for (BlockPos p : body) {
+				BlockState s = level.getBlockState(p);
+				if (s.hasProperty(LifterSegmentBlock.LINKED) && !s.getValue(LifterSegmentBlock.LINKED)) {
+					level.setBlock(p, s.setValue(LifterSegmentBlock.LINKED, true), 2);
+					level.scheduleTick(p, s.getBlock(), 40);
+				}
+			}
 		Set<BlockPos> structure = new HashSet<>(body);
 		structure.add(worldPosition);
 		blocked = kind == LifterKind.ARCHIMEDES_SCREW ? obstructed(structure)

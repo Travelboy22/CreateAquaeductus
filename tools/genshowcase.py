@@ -178,6 +178,27 @@ aqueduct_line(ox, [(x, 6, 7) for x in range(5, 8)], 'east')
 basin(ox, 8, 10, 6, 8)
 sign(ox + 7, 3, 'Noria', 'The stream turns', 'it; tubes dump', 'into a funnel')
 
+# ---------------------------------------------------------------- how to build each one (two signs beside each name)
+HOW = {
+    9: (['Build: place', 'the head, then', 'right-click it', 'with sections'],
+        ['Shaft into a', 'side. Aqueduct', 'goes in front,', 'one block down']),
+    25: (['Build: place', 'the head, then', 'right-click it', 'with troughs'],
+         ['Shaft into a', 'side; paddles', 'must climb. Tank', 'in front, 1 down']),
+    37: (['Build: place', 'the head, then', 'right-click it', 'with shafts'],
+         ['Shaft into a', 'side; buckets', 'rise at the back', 'Aqueduct 1 down']),
+    49: (['Screw pours into', 'the cistern;', 'build a bucket', 'chain down into'],
+         ['it from above:', 'the cistern is', 'its bottom', 'section']),
+    61: (['Hub 3 blocks', 'above moving', 'water, facing', 'across stream'],
+         ['Aqueduct beside', 'the wheel, two', 'above the hub', '']),
+    69: (['Aqueduct line', 'runs into the', "well's open end", ''],
+         ['Build a bucket', 'chain down into', 'the well', '']),
+}
+# (facing the signs from the path you look south, so east is on your left: the signs run west from each name)
+for x, (first, second) in HOW.items():
+    sign(x - 1, 3, *first)
+    sign(x - 2, 3, *second)
+sign(0, 3, "Each station's", 'signs tell you', 'how to build it', '')
+
 # ---------------------------------------------------------------- the ground everywhere else
 for x in range(W):
     for z in range(D):

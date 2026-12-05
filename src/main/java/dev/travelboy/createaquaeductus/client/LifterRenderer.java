@@ -264,9 +264,13 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		// the trough: a floor and two walls, open at the bottom end where the water comes in
 		float floor = -R - 0.15f, wallTop = -R + 0.17f, half = 0.39f;
 		// (ending at the middle of the bottom section: any further and it would reach down into the block below that)
-		Draw.box(ms, vc, trough, -half + 0.04f, floor - 0.04f, -0.05f, half - 0.04f, floor, L, WHITE, light);
-		for (float x : new float[] { -half, half - 0.04f })
-			Draw.box(ms, vc, trough, x, floor - 0.04f, 0.12f, x + 0.04f, wallTop, L, WHITE, light);
+		// in pieces no longer than a block, so the planks keep their size instead of stretching along the whole trough
+		for (float z0 = -0.05f; z0 < L - 1e-3f; z0 += 1f) {
+			float z1 = Math.min(L, z0 + 1f);
+			Draw.box(ms, vc, trough, -half + 0.04f, floor - 0.04f, z0, half - 0.04f, floor, z1, WHITE, light);
+			for (float x : new float[] { -half, half - 0.04f })
+				Draw.box(ms, vc, trough, x, floor - 0.04f, Math.max(z0, 0.12f), x + 0.04f, wallTop, z1, WHITE, light);
+		}
 
 		// the chain wheel on the shaft and the idler at the bottom, both turning with the chain
 		for (float zc : new float[] { 0, L }) {

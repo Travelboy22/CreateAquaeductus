@@ -187,6 +187,11 @@ model('chain_pump_segment_lower', {'parent': 'minecraft:block/block', 'textures'
 model('chain_pump_segment_upper', {'parent': 'minecraft:block/block', 'textures': {'particle': WOOD}, 'elements': []})
 model('chain_pump_segment_item', {'parent': 'minecraft:block/block', 'textures': {'particle': WOOD, 't': WOOD},
                                   'elements': chain_trough(0)})
+# a loose section (not yet leading up to a chain pump head) shows its own stepped piece of trough
+model('chain_pump_segment_loose_lower', {'parent': 'minecraft:block/block', 'textures': {'particle': WOOD, 't': WOOD},
+                                         'elements': chain_trough(0)})
+model('chain_pump_segment_loose_upper', {'parent': 'minecraft:block/block', 'textures': {'particle': WOOD, 't': WOOD},
+                                         'elements': chain_trough(8)})
 
 # Bucket chain: a timber shaft frame
 # A timber shaft set like a mine's: corner posts, girts round the top and bottom (thin at the front and back, where the
@@ -221,8 +226,9 @@ for f, y in FACING_Y.items():
 blockstate('bucket_chain_segment', {'multipart': parts})
 item_model('bucket_chain_segment', f'{MOD}:block/bucket_chain_segment_item')
 blockstate('chain_pump_segment', {'variants': {
-    f'facing={f},upper={u}': {'model': f'{MOD}:block/chain_pump_segment_{"upper" if u == "true" else "lower"}', 'y': y}
-    for f, y in FACING_Y.items() for u in ('false', 'true')}})
+    f'facing={f},linked={l},upper={u}': {'model': f'{MOD}:block/chain_pump_segment_' + ('' if l == 'true' else 'loose_')
+                                                  + ('upper' if u == 'true' else 'lower'), 'y': y}
+    for f, y in FACING_Y.items() for u in ('false', 'true') for l in ('false', 'true')}})
 item_model('chain_pump_segment', f'{MOD}:block/chain_pump_segment_item')
 
 # ---------------------------------------------------------------- noria hub (axle along x)
