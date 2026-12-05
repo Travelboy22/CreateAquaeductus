@@ -32,6 +32,11 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
 
+/**
+ * The noria's hub. Once a second it checks that the wheel's disc is clear and that moving water runs under its bottom; while
+ * it turns it fills a small tank with {@code flow} mB a tick and empties it into a TerraFirmaCraft aqueduct or a fluid
+ * handler beside the top of the wheel. It needs no Create rotation: the stream turns it, in the stream's direction.
+ */
 public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformation {
 	public enum Status {
 		TURNING, NO_CURRENT, BLOCKED, NO_OUTLET;

@@ -20,6 +20,13 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
+/**
+ * Create: Aquaeductus, by Travelboy22. Ancient ways to lift water (Archimedes screw, chain pump, bucket chain, noria) and to
+ * store it (cistern, Aqueduct Well), built to work with Create and with TerraFirmaCraft's aqueducts. TerraFirmaCraft is
+ * optional and has no code dependency: its aqueducts are recognized by class name and block state properties.
+ * <p>
+ * This class registers the blocks, block entities, creative tab, guide book, config files and the machine-value loader.
+ */
 @Mod(CreateAquaeductus.MOD_ID)
 public class CreateAquaeductus {
 	public static final String MOD_ID = "createaquaeductus";

@@ -7,6 +7,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
+/** Client-only set-up: block entity renderers and the Ponder scenes (the noria item draws itself through NoriaItem). */
 public final class AqClient {
 	private AqClient() {}
 

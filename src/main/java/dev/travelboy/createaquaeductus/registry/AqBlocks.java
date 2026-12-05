@@ -22,6 +22,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+/** Every block and block item of the mod. */
 public final class AqBlocks {
 	private AqBlocks() {}
 
