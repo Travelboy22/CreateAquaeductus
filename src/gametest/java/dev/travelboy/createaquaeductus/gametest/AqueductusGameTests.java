@@ -445,7 +445,10 @@ public class AqueductusGameTests {
 				h.setBlock(new BlockPos(x - 1, 1, z), Blocks.STONE);
 				h.setBlock(new BlockPos(x + 1, 1, z), Blocks.STONE);
 			}
-			// source at the north end of the first stream, at the south end of the second
+			// source at the north end of the first stream, at the south end of the second; the ends are closed, or water
+			// runs off towards any drop just past the arena's edge instead of along the stream
+			h.setBlock(new BlockPos(x, 1, 0), Blocks.STONE);
+			h.setBlock(new BlockPos(x, 1, 10), Blocks.STONE);
 			h.setBlock(new BlockPos(x, 1, run == 0 ? 1 : 9), Blocks.WATER);
 			h.setBlock(new BlockPos(x, 4, 5), AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
 			h.setBlock(new BlockPos(x + 1, 6, 5), AqBlocks.CISTERN.get());
@@ -474,6 +477,7 @@ public class AqueductusGameTests {
 			h.setBlock(new BlockPos(5, 1, z), Blocks.STONE);
 			h.setBlock(new BlockPos(7, 1, z), Blocks.STONE);
 		}
+		h.setBlock(new BlockPos(6, 1, 0), Blocks.STONE);
 		h.setBlock(new BlockPos(6, 1, 1), Blocks.WATER);
 		h.setBlock(new BlockPos(6, 4, 5), AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
 		aqueducts(h, aqueduct, new BlockPos(7, 6, 5), new BlockPos(8, 6, 5), new BlockPos(9, 6, 5));
