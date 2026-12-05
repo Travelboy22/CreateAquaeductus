@@ -9,6 +9,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+/** The mod's creative tab. */
 public final class AqCreativeTab {
 	private AqCreativeTab() {}
 

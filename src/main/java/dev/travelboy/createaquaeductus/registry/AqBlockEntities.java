@@ -13,6 +13,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+/** Block entity types, and the fluid handler capabilities they expose. */
 public final class AqBlockEntities {
 	private AqBlockEntities() {}
 

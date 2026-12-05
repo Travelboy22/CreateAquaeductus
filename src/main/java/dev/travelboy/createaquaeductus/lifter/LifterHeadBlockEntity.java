@@ -28,6 +28,13 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
+/**
+ * The head of a lifter (screw, chain pump or bucket chain): the Create kinetic block that does all the work. Once a second it
+ * scans the body of segment blocks below and behind it and looks for water at the bottom end ({@link Intake}). Every tick
+ * that it turns the right way it takes {@code flow_per_rpm * RPM} mB into a small tank and pours that out of its front: into
+ * a TerraFirmaCraft aqueduct (which it keeps full), or into any fluid handler. Its stress impact grows with the height.
+ * The status, the fluid and the flow are synced to the client for the renderer and the goggle tooltip.
+ */
 public class LifterHeadBlockEntity extends KineticBlockEntity {
 	public enum Status {
 		WORKING, NO_ROTATION, NO_BODY, TOO_TALL, NO_WATER, NO_OUTLET, OUTLET_FULL, OVERSTRESSED, BACKWARDS, OBSTRUCTED;

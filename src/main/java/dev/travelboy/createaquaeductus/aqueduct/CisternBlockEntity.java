@@ -17,6 +17,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
+/**
+ * The cistern's water: one tank (capacity from {@code AqStats.cistern()}) open to pipes on every side. It sends its level to
+ * the client only when it changes enough to see, and gives comparators a signal for how full it is.
+ */
 public class CisternBlockEntity extends BlockEntity {
 	private final FluidTank tank = new FluidTank(8000, AqFluids::isLiftable) {
 		@Override

@@ -20,6 +20,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+/** Every block and block item of the mod. */
 public final class AqBlocks {
 	private AqBlocks() {}
 

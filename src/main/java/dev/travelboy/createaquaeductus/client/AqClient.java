@@ -11,6 +11,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import dev.travelboy.createaquaeductus.registry.AqBlocks;
 
+/** Client-only set-up: block entity renderers, the noria's item renderer, the config screen and the Ponder scenes. */
 public final class AqClient {
 	private AqClient() {}
 
