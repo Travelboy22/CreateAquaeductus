@@ -426,13 +426,13 @@ LANG = {
 for _k, _v in {
     'machines': 'Machines', 'archimedes_screw': 'Archimedes Screw', 'chain_pump': 'Chain Pump', 'bucket_chain': 'Bucket Chain',
     'noria': 'Noria', 'cistern': 'Cistern', 'rules': 'Rules', 'visuals': 'Visuals',
-    'maxLift': 'Highest lift (blocks)', 'flowPerRpm': 'Flow per RPM (mB per tick)', 'stressPerBlock': 'Stress per block of lift',
-    'minWaterBlocks': 'Water blocks needed at the bottom', 'drainWorldWater': 'Use up world water',
-    'flow': 'Flow (mB per tick)', 'minCurrentBlocks': 'Moving water blocks needed', 'rpm': 'Drawn speed (RPM)',
-    'capacity': 'Capacity (mB)', 'intakeSourceBlocksOnly': 'Only source blocks feed lifters',
-    'feedTfcAqueducts': 'Machines feed TFC aqueducts', 'bucketChainFromCisterns': 'Bucket chains draw from cisterns',
-    'bucketChainFromAqueductWells': 'Bucket chains draw from Aqueduct Wells',
-    'waterEffects': 'Water in machines and streams', 'noriaDrips': 'Noria drips',
+    'maxLift': 'Max lift (blocks)', 'flowPerRpm': 'Flow per RPM (mB/t)', 'stressPerBlock': 'Stress per block',
+    'minWaterBlocks': 'Water blocks needed', 'drainWorldWater': 'Use up world water',
+    'flow': 'Flow (mB/t)', 'minCurrentBlocks': 'Current blocks needed', 'rpm': 'Drawn speed (RPM)',
+    'capacity': 'Capacity (mB)', 'intakeSourceBlocksOnly': 'Source blocks only',
+    'feedTfcAqueducts': 'Feed TFC aqueducts', 'bucketChainFromCisterns': 'Chains use cisterns',
+    'bucketChainFromAqueductWells': 'Chains use wells',
+    'waterEffects': 'Water effects', 'noriaDrips': 'Noria drips',
 }.items():
     LANG[f'createaquaeductus.configuration.{_k}'] = _v
 LANG['createaquaeductus.configuration.title'] = 'Create: Aquaeductus'
