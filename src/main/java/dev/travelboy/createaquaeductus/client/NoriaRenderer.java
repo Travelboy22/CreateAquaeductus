@@ -1,5 +1,7 @@
 package dev.travelboy.createaquaeductus.client;
 
+import dev.travelboy.createaquaeductus.data.AqConfig;
+
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -46,7 +48,8 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 	@Override
 	public void render(NoriaBlockEntity be, float partial, PoseStack ms, MultiBufferSource buffers, int light, int overlay) {
 		boolean turning = be.isTurning();
-		FluidStack fluid = be.shownFluid();
+		// the client config can turn the water off: the wheel then turns with dry pots and an empty funnel
+		FluidStack fluid = AqConfig.waterEffects() ? be.shownFluid() : FluidStack.EMPTY;
 		int tint = Draw.tint(fluid, be.getLevel(), be.getBlockPos());
 		ms.pushPose();
 		ms.translate(0.5, 0.5, 0.5);
@@ -101,6 +104,7 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 		}
 
 		VertexConsumer water = fluid.isEmpty() ? null : buffers.getBuffer(Sheets.translucentCullBlockSheet());
+		boolean drips = AqConfig.noriaDrips();
 		TextureAtlasSprite still = water == null ? null : Draw.still(fluid);
 		TextureAtlasSprite falling = water == null ? null : Draw.flowing(fluid);
 		float lean = side != 0 ? side : 1;
@@ -144,7 +148,7 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 			}
 			// Fresh out of the river, water spills from the lowest point of each tube's slanted lip: a stream that runs
 			// strong at first, then thins and shortens until it stops.
-			if (water != null && travelled > 5f && travelled < 70f) {
+			if (water != null && drips && travelled > 5f && travelled < 70f) {
 				float f = 1 - (travelled - 5f) / 65f;
 				Vector3f down = new Vector3f(up).negate();
 				// the lip's lowest point: from the middle of the mouth, out across it the way that points most downwards

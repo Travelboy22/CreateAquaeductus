@@ -49,6 +49,9 @@ dependencies {
 
     // Patchouli: the De Aquaeductu guide book. A required dependency (not bundled); the book recipe uses its API.
     implementation "maven.modrinth:patchouli:${patchouli_version}"
+    // KubeJS integration is optional: compiled against, never required at runtime
+    compileOnly "maven.modrinth:kubejs:${kubejs_version}"
+    compileOnly "maven.modrinth:rhino:${rhino_version}"
     // -PnoTfc runs the dev game and GameTests without TerraFirmaCraft
     if (!project.hasProperty('noTfc')) {
         runtimeOnly "maven.modrinth:terrafirmacraft:${tfc_version}"

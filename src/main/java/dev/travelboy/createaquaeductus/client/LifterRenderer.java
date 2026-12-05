@@ -1,5 +1,7 @@
 package dev.travelboy.createaquaeductus.client;
 
+import dev.travelboy.createaquaeductus.data.AqConfig;
+
 import java.util.List;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -73,7 +75,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 			case BUCKET_CHAIN -> renderBucketChain(be, ms, vc, buffers, facing, body, cross);
 		}
 
-		if (be.isPouring() && !be.shownFluid().isEmpty())
+		if (AqConfig.waterEffects() && be.isPouring() && !be.shownFluid().isEmpty())
 			renderPour(be, ms, buffers, facing, light);
 		renderEndBoard(be, ms, vc, facing, state);
 	}
@@ -98,7 +100,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 
 	/** Whether the machine is carrying water right now, so the water along its body should be drawn. */
 	private static boolean carrying(LifterHeadBlockEntity be) {
-		return !be.shownFluid().isEmpty() && be.status() == LifterHeadBlockEntity.Status.WORKING;
+		return AqConfig.waterEffects() && !be.shownFluid().isEmpty() && be.status() == LifterHeadBlockEntity.Status.WORKING;
 	}
 
 	// ------------------------------------------------------------------ Archimedes screw

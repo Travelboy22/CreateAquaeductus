@@ -1,0 +1,36 @@
+{
+	"keys": [
+		{
+			"name": "result",
+			"role": "output",
+			"type": "item_stack"
+		},
+		{
+			"name": "ingredients",
+			"role": "input",
+			"type": {
+				"type": "list",
+				"component": "ingredient"
+			}
+		},
+		{
+			"name": "catalyst",
+			"role": "input",
+			"type": "ingredient"
+		},
+		{
+			"name": "book",
+			"type": "id",
+			"optional": "",
+			"excluded": true
+		},
+		{
+			"name": "category",
+			"role": "other",
+			"type": "crafting_book_category",
+			"optional": "misc",
+			"excluded": true
+		}
+	],
+	"unique": ["result"]
+}

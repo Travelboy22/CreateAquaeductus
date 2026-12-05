@@ -14,7 +14,10 @@ import dev.travelboy.createaquaeductus.registry.AqBlocks;
 public final class AqClient {
 	private AqClient() {}
 
-	public static void init(IEventBus modBus) {
+	public static void init(IEventBus modBus, net.neoforged.fml.ModContainer container) {
+		// the Mods list's Config button opens NeoForge's screen for both config files
+		container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+			net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
 		modBus.addListener(AqClient::renderers);
 		modBus.addListener(AqClient::itemRenderers);
 		modBus.addListener((FMLClientSetupEvent e) -> PonderIndex.addPlugin(new AqPonderPlugin()));

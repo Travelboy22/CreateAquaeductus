@@ -6,6 +6,7 @@ import org.jetbrains.annotations.Nullable;
 
 import dev.travelboy.createaquaeductus.aqueduct.AqueductWellBlock;
 import dev.travelboy.createaquaeductus.aqueduct.CisternBlock;
+import dev.travelboy.createaquaeductus.data.AqConfig;
 import dev.travelboy.createaquaeductus.data.AqFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -49,7 +50,7 @@ public final class Intake {
 	public static Source find(Level level, BlockPos bottom, Set<BlockPos> structure, int minWaterBlocks, LifterKind kind) {
 		if (kind == LifterKind.BUCKET_CHAIN) {
 			var state = level.getBlockState(bottom);
-			if (state.getBlock() instanceof CisternBlock) {
+			if (state.getBlock() instanceof CisternBlock && AqConfig.bucketChainFromCisterns()) {
 				IFluidHandler h = AqFluids.handler(level, bottom, Direction.UP);
 				if (h != null)
 					for (int t = 0; t < h.getTanks(); t++) {
@@ -59,7 +60,7 @@ public final class Intake {
 					}
 				return Source.NONE;
 			}
-			if (state.getBlock() instanceof AqueductWellBlock) {
+			if (state.getBlock() instanceof AqueductWellBlock && AqConfig.bucketChainFromWells()) {
 				Fluid f = AqueductWellBlock.feedingFluid(level, bottom, state);
 				Fluid collected = f == null ? Fluids.EMPTY : AqFluids.collected(f.defaultFluidState());
 				return collected == Fluids.EMPTY ? Source.NONE : new Source(collected, 0, null, null, true);
@@ -67,6 +68,7 @@ public final class Intake {
 		}
 		Fluid found = Fluids.EMPTY;
 		int count = 0;
+		boolean sourceOnly = AqConfig.sourceBlocksOnly();
 		BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
 		for (int dy = -1; dy <= 0; dy++)
 			for (int dx = -1; dx <= 1; dx++)
@@ -76,7 +78,7 @@ public final class Intake {
 						continue;
 					FluidState fs = level.getFluidState(m);
 					Fluid f = AqFluids.collected(fs);
-					if (f == Fluids.EMPTY)
+					if (f == Fluids.EMPTY || (sourceOnly && !fs.isSource()))
 						continue;
 					if (found == Fluids.EMPTY)
 						found = f;

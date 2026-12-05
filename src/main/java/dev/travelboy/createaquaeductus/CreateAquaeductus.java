@@ -6,6 +6,7 @@ import com.mojang.logging.LogUtils;
 import com.simibubi.create.api.stress.BlockStressValues;
 
 import dev.travelboy.createaquaeductus.client.AqClient;
+import dev.travelboy.createaquaeductus.data.AqConfig;
 import dev.travelboy.createaquaeductus.data.AqStats;
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
 import dev.travelboy.createaquaeductus.registry.AqBlocks;
@@ -24,6 +25,7 @@ public class CreateAquaeductus {
 	public static final Logger LOGGER = LogUtils.getLogger();
 
 	public CreateAquaeductus(IEventBus modBus, ModContainer container) {
+		AqConfig.register(modBus, container);
 		AqBlocks.BLOCKS.register(modBus);
 		AqBlocks.ITEMS.register(modBus);
 		AqBlockEntities.TYPES.register(modBus);
@@ -34,7 +36,7 @@ public class CreateAquaeductus {
 		NeoForge.EVENT_BUS.addListener(AqStats::onAddReloadListeners);
 
 		if (FMLEnvironment.dist.isClient())
-			AqClient.init(modBus);
+			AqClient.init(modBus, container);
 	}
 
 	/** Base stress (per RPM) shown in Create's item tooltips; the real impact grows with the lift height. */

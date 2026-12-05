@@ -1,5 +1,8 @@
 package dev.travelboy.createaquaeductus.noria;
 
+import dev.travelboy.createaquaeductus.api.AquaeductusEvents;
+import net.minecraft.server.level.ServerLevel;
+
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
@@ -48,6 +51,9 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 	private Fluid riverFluid = Fluids.EMPTY;
 	private Status status = Status.NO_CURRENT;
 	private double carry;
+	private int worldDrawn;
+	/** A lifting hook (KubeJS) stopped the last intake: an aqueduct beside the wheel is not fed meanwhile. */
+	private boolean heldByHook;
 	private int checkCooldown;
 	/** +1 when the stream under the wheel runs along {@link #across()}, -1 against it. Synced. */
 	private int spin = 1;
@@ -143,9 +149,22 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 			carry += stats.flow();
 			int want = (int) carry;
 			carry -= want;
-			if (want > 0 && (tank.isEmpty() || tank.getFluid().getFluid().isSame(riverFluid)))
-				tank.fill(new FluidStack(riverFluid, want), IFluidHandler.FluidAction.EXECUTE);
-			Direction aqueductSide = feedAqueduct(level, pos, true);
+			if (want > 0 && AquaeductusEvents.hasListeners()) {
+				want = AquaeductusEvents.lifting((ServerLevel) level, pos, "noria", riverFluid, want);
+				heldByHook = want == 0;
+			}
+			if (want > 0 && (tank.isEmpty() || tank.getFluid().getFluid().isSame(riverFluid))) {
+				int got = tank.fill(new FluidStack(riverFluid, want), IFluidHandler.FluidAction.EXECUTE);
+				if (stats.drainWorldWater()) {
+					// the pack wants the river used up: one source block under the wheel per bucket lifted
+					worldDrawn += got;
+					while (worldDrawn >= 1000) {
+						worldDrawn -= 1000;
+						dev.travelboy.createaquaeductus.lifter.Intake.removeOneSource(level, pos.below(3), java.util.Set.of(), riverFluid);
+					}
+				}
+			}
+			Direction aqueductSide = feedAqueduct(level, pos, true, !heldByHook);
 			IFluidHandler out = aqueductSide != null ? null : outlet(level, pos);
 			if (aqueductSide != null) {
 				tank.setFluid(FluidStack.EMPTY); // the aqueduct carries all the pots bring up
@@ -156,9 +175,11 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 			}
 			status = out == null && aqueductSide == null ? Status.NO_OUTLET : Status.TURNING;
 		} else {
-			feedAqueduct(level, pos, false);
+			heldByHook = false;
+			feedAqueduct(level, pos, false, false);
 		}
 		if (status != before || spin != spinBefore || outletSide != sideBefore) {
+			AquaeductusEvents.statusChanged((ServerLevel) level, pos, "noria", before, status);
 			if (status == Status.TURNING && before != Status.NO_OUTLET)
 				WaterworksTrigger.fireNear(level, pos, "noria_turning");
 			sync(level, pos);
@@ -212,10 +233,10 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 
 	/**
 	 * A TerraFirmaCraft aqueduct beside the top of the wheel, on either side along the axle: while {@code turning} the wheel
-	 * keeps it full (the pots pour into its open end), otherwise it lets it empty. Returns the side it feeds, or null.
+	 * keeps it full (the pots pour into its open end) unless {@code feed} is false, otherwise it lets it empty. Returns the side it feeds, or null.
 	 */
 	@Nullable
-	private Direction feedAqueduct(Level level, BlockPos pos, boolean turning) {
+	private Direction feedAqueduct(Level level, BlockPos pos, boolean turning, boolean feed) {
 		Direction fed = null;
 		for (Direction.AxisDirection ad : Direction.AxisDirection.values()) {
 			Direction side = Direction.fromAxisAndDirection(axis(), ad);
@@ -223,7 +244,7 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 			if (!AqAqueducts.isAqueduct(level.getBlockState(p)))
 				continue;
 			Fluid fluid = riverFluid == Fluids.EMPTY ? Fluids.WATER : riverFluid;
-			if (turning && fed == null && AqAqueducts.feed(level, p, side.getOpposite(), fluid))
+			if (turning && feed && fed == null && AqAqueducts.feed(level, p, side.getOpposite(), fluid, pos, "noria"))
 				fed = side;
 			else
 				AqAqueducts.stopFeeding(level, p, side.getOpposite());
@@ -234,7 +255,8 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 		if (shown == null && turning)
 			for (Direction.AxisDirection ad : Direction.AxisDirection.values()) {
 				Direction side = Direction.fromAxisAndDirection(axis(), ad);
-				if (AqFluids.handler(level, pos.above(NoriaBlock.OUTLET_HEIGHT).relative(side), side.getOpposite()) != null) {
+				BlockPos p = pos.above(NoriaBlock.OUTLET_HEIGHT).relative(side);
+				if (AqFluids.handler(level, p, side.getOpposite()) != null || AqAqueducts.isAqueduct(level.getBlockState(p))) {
 					shown = side;
 					break;
 				}

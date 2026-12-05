@@ -1,5 +1,8 @@
 package dev.travelboy.createaquaeductus.lifter;
 
+import dev.travelboy.createaquaeductus.api.AquaeductusEvents;
+import net.minecraft.server.level.ServerLevel;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -63,6 +66,8 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 	private double flowCarry;
 	private int worldDrawn;
 	private int pourTicks;
+	/** A lifting hook (KubeJS) stopped the last intake: an aqueduct in front is not fed meanwhile. */
+	private boolean heldByHook;
 
 	// sent to the client
 	private Status status = Status.NO_BODY;
@@ -265,6 +270,10 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			flowCarry += stats.flowPerRpm() * speed;
 			int want = (int) flowCarry;
 			flowCarry -= want;
+			if (want > 0 && AquaeductusEvents.hasListeners()) {
+				want = AquaeductusEvents.lifting((ServerLevel) level, worldPosition, kind().getSerializedName(), source.fluid(), want);
+				heldByHook = want == 0;
+			}
 			boolean sameFluid = tank.isEmpty() || tank.getFluid().getFluid().isSame(source.fluid());
 			int space = tank.getCapacity() - tank.getFluidAmount();
 			if (sameFluid && want > 0 && space > 0) {
@@ -287,6 +296,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			}
 		} else {
 			flowCarry = 0;
+			heldByHook = false;
 		}
 
 		Direction facing = facing();
@@ -294,7 +304,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 		if (AqAqueducts.isAqueduct(level.getBlockState(front))) {
 			// A TerraFirmaCraft aqueduct in front: the running machine is the water source at its open end, and the line
 			// carries everything it lifts. When the machine stops the aqueduct empties and the line drains.
-			if (now == Status.WORKING && AqAqueducts.feed(level, front, facing.getOpposite(), source.fluid())) {
+			if (now == Status.WORKING && !heldByHook && AqAqueducts.feed(level, front, facing.getOpposite(), source.fluid(), worldPosition, kind().getSerializedName())) {
 				moved = tank.getFluidAmount();
 				tank.setFluid(FluidStack.EMPTY);
 				// the aqueduct's open end under the head would spill there: stop it, where the chute runs
@@ -336,6 +346,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 				if (source.isStaged())
 					WaterworksTrigger.fireNear(level, worldPosition, "staged_lift");
 			}
+			AquaeductusEvents.statusChanged((ServerLevel) level, worldPosition, kind().getSerializedName(), status, now);
 			status = now;
 			pouring = pouringNow;
 			lastFlowPerSecond = flowPerSecond;
