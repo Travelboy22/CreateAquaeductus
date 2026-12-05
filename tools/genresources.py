@@ -145,7 +145,9 @@ def trough_piece(z0, z1):
         return {'up': {'texture': '#t', 'uv': [0, 0, w, L]}, 'down': {'texture': '#t', 'uv': [0, 0, w, L]},
                 'east': {'texture': '#t', 'uv': [0, 0, L, h]}, 'west': {'texture': '#t', 'uv': [0, 0, L, h]}}
     out = []
-    for frm, to in (([2, 1, z0], [14, 2, z1]), ([1, 1, z0], [2, 5, z1]), ([14, 1, z0], [15, 5, z1])):
+    # floor at the bottom of the block (between the walls), walls at its very sides: the flights (radius 6.9 pixels) turn
+    # clear inside them
+    for frm, to in (([1, 0, z0], [15, 1, z1]), ([0, 0, z0], [1, 5, z1]), ([15, 0, z0], [16, 5, z1])):
         out.append({'from': frm, 'to': to, 'rotation': rot45, 'faces': faces(to[0] - frm[0], to[1] - frm[1])})
     return out
 
@@ -177,17 +179,34 @@ model('chain_pump_segment_item', {'parent': 'minecraft:block/block', 'textures':
 # A timber shaft set like a mine's: corner posts, girts round the top and bottom (thin at the front and back, where the
 # buckets pass close by), and a diagonal brace on each side.
 frame = [el([x, 0, z], [x + 2, 16, z + 2], '#p') for x in (1, 13) for z in (1, 13)]
-for y0 in (0, 14):
-    frame += [el([1, y0, 3], [3, y0 + 2, 13], '#g'), el([13, y0, 3], [15, y0 + 2, 13], '#g'),
-              el([3, y0, 1], [13, y0 + 2, 2], '#g'), el([3, y0, 14], [13, y0 + 2, 15], '#g')]
+frame += [el([1, 14, 3], [3, 16, 13], '#g'), el([13, 14, 3], [15, 16, 13], '#g'),
+          el([3, 14, 1], [13, 16, 2], '#g'), el([3, 14, 14], [13, 16, 15], '#g')]
 frame += [el([1.5, 7.25, 1.5], [2.5, 8.75, 14.5], '#g', {'origin': [2, 8, 8], 'axis': 'x', 'angle': 45}),
           el([13.5, 7.25, 1.5], [14.5, 8.75, 14.5], '#g', {'origin': [14, 8, 8], 'axis': 'x', 'angle': -45})]
-model('bucket_chain_segment', {'parent': 'minecraft:block/block', 'textures': {'particle': LOG, 'p': LOG, 'g': WOOD}, 'elements': frame})
+# The bottom girts are separate pieces, so the one on the side where a lifter head's chute points in can be left out
+# (blockstate property chute): the chute then meets the frame instead of a beam across its mouth.
+GIRTS = {'north': el([3, 0, 1], [13, 2, 2], '#g'), 'south': el([3, 0, 14], [13, 2, 15], '#g'),
+         'west': el([1, 0, 3], [3, 2, 13], '#g'), 'east': el([13, 0, 3], [15, 2, 13], '#g')}
+TEX = {'particle': LOG, 'p': LOG, 'g': WOOD}
+model('bucket_chain_segment', {'parent': 'minecraft:block/block', 'textures': TEX, 'elements': frame})
+for side, g in GIRTS.items():
+    model(f'bucket_chain_segment_girt_{side}', {'parent': 'minecraft:block/block', 'textures': TEX, 'elements': [g]})
+model('bucket_chain_segment_item', {'parent': 'minecraft:block/block', 'textures': TEX, 'elements': frame + list(GIRTS.values())})
 
-for name in ('archimedes_screw_segment', 'bucket_chain_segment'):
-    blockstate(name, {'variants': {f'facing={f},upper={u}': {'model': f'{MOD}:block/{name}', 'y': y}
-                                   for f, y in FACING_Y.items() for u in ('false', 'true')}})
-    item_model(name, f'{MOD}:block/{name}')
+blockstate('archimedes_screw_segment', {'variants': {f'facing={f},upper={u}': {'model': f'{MOD}:block/archimedes_screw_segment', 'y': y}
+                                                     for f, y in FACING_Y.items() for u in ('false', 'true')}})
+item_model('archimedes_screw_segment', f'{MOD}:block/archimedes_screw_segment')
+TURN = ['north', 'east', 'south', 'west']
+parts = []
+for f, y in FACING_Y.items():
+    parts.append({'when': {'facing': f}, 'apply': {'model': f'{MOD}:block/bucket_chain_segment', 'y': y}})
+    for local in TURN:
+        world = TURN[(TURN.index(local) + TURN.index(f)) % 4]
+        others = '|'.join(v for v in ('none', 'north', 'east', 'south', 'west') if v != world)
+        parts.append({'when': {'facing': f, 'chute': others},
+                      'apply': {'model': f'{MOD}:block/bucket_chain_segment_girt_{local}', 'y': y}})
+blockstate('bucket_chain_segment', {'multipart': parts})
+item_model('bucket_chain_segment', f'{MOD}:block/bucket_chain_segment_item')
 blockstate('chain_pump_segment', {'variants': {
     f'facing={f},upper={u}': {'model': f'{MOD}:block/chain_pump_segment_{"upper" if u == "true" else "lower"}', 'y': y}
     for f, y in FACING_Y.items() for u in ('false', 'true')}})

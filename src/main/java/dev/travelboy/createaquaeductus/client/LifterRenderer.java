@@ -150,15 +150,15 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 			float offset = time / 20f * Math.abs(be.getSpeed()) / 60f;
 			for (float z0 = 0.35f; z0 < length - 0.1f; z0 += SQRT2) {
 				float z1 = Math.min(length - 0.1f, z0 + SQRT2);
-				Draw.scrolledSurface(ms, water, still, -0.37f, 0.37f, z0, z1, -0.24f, offset, tint, lightAlong(be, body, (z0 + z1) / 2, headLight));
+				Draw.scrolledSurface(ms, water, still, -0.43f, 0.43f, z0, z1, -0.24f, offset, tint, lightAlong(be, body, (z0 + z1) / 2, headLight));
 			}
 		}
 		// the trough from the head down to the first section's own trough: the screw's top end lies in it, and the water
 		// spills over its upper end onto the chute in the head
 		// (starting a little below the chute's floor, so their surfaces never meet)
-		Draw.box(ms, vc, blade, -0.375f, -0.44f, 0.32f, 0.375f, -0.375f, 0.75f, WHITE, headLight);
-		for (float x : new float[] { -0.44f, 0.375f })
-			Draw.box(ms, vc, blade, x, -0.44f, 0.32f, x + 0.065f, -0.19f, 0.75f, WHITE, headLight);
+		Draw.box(ms, vc, blade, -0.4375f, -0.5f, 0.32f, 0.4375f, -0.4375f, 0.75f, WHITE, headLight);
+		for (float x : new float[] { -0.5f, 0.4375f })
+			Draw.box(ms, vc, blade, x, -0.5f, 0.32f, x + 0.0625f, -0.1875f, 0.75f, WHITE, headLight);
 		ms.mulPose(Axis.ZP.rotationDegrees(spin));
 		// the shaft, lit block by block like everything along the body
 		for (float z0 = BEVEL_R - 0.05f; z0 < length; z0 += SQRT2) {
@@ -167,7 +167,8 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		}
 		// Two flights, one turn per block of length, built like a voxel model: every sixteenth of a block each flight is a
 		// short row of small wooden blocks out from the shaft, a little further round, so the spiral steps like pixels.
-		float r0 = 0.09f, r1 = 0.44f;
+		// (outer edge 0.42, corners within 0.43: inside the trough's floor and walls at 0.4375)
+		float r0 = 0.09f, r1 = 0.42f;
 		int perBlock = 16, cubes = 4;
 		float cs = (r1 - r0) / cubes, dz = 0.5f / perBlock;
 		int from = (int) (flightsFrom * perBlock);
@@ -180,7 +181,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 				ms.mulPose(Axis.ZP.rotationDegrees(hand * z * 360f + flight * 180f));
 				for (int k = 0; k < cubes; k++) {
 					float rr = r0 + (k + 0.5f) * cs;
-					float half = Math.max(cs * 0.55f, rr * 0.21f);
+					float half = Math.max(cs * 0.55f, rr * 0.19f);
 					Draw.box(ms, vc, blade, rr - cs / 2, -half, z - dz, rr + cs / 2, half, z + dz, WHITE, stepLight);
 				}
 				ms.popPose();
@@ -268,7 +269,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		// the trough: a floor and two walls, open at the bottom end where the water comes in
 		float floor = -R - 0.15f, wallTop = -R + 0.17f, half = 0.39f;
 		// (ending at the middle of the bottom section: any further and it would reach down into the block below that)
-		Draw.box(ms, vc, trough, -half, floor - 0.04f, -0.05f, half, floor, L, WHITE, light);
+		Draw.box(ms, vc, trough, -half + 0.04f, floor - 0.04f, -0.05f, half - 0.04f, floor, L, WHITE, light);
 		for (float x : new float[] { -half, half - 0.04f })
 			Draw.box(ms, vc, trough, x, floor - 0.04f, 0.12f, x + 0.04f, wallTop, L, WHITE, light);
 
@@ -454,23 +455,28 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 				Draw.box(ms, vc, iron, x > 0 ? 0.16f : -CHAIN_X, -0.02f, -0.02f, x > 0 ? CHAIN_X : -0.16f, 0.02f, 0.02f, dark, light);
 			// mouth up: it scooped its water at the bottom and carries it brim-full until it tips over the top
 			boolean tipping = water != null && p[0] > -0.1f && uy < 0.6f && uy > -0.7f && uz < 0;
+			// the water in it, lower as it pours (but its surface stays inside the bucket while it is still upright enough)
 			if (water != null && uy > 0.25f)
-				Draw.surface(ms, water, Draw.still(fluid), -0.13f, -0.1f, 0.13f, 0.1f, 0.09f - (tipping ? 0.06f : 0), tint, light);
+				Draw.surface(ms, water, Draw.still(fluid), -0.13f, -0.1f, 0.13f, 0.1f, uy > 0.6f ? 0.09f : 0.09f - 0.12f * (0.6f - uy), tint,
+					light);
 			ms.popPose();
-			// A square of water tips out over the lip, drops onto the chute in front, and shrinks into the water running
-			// along it, following how far the bucket has turned over.
-			if (tipping) {
-				float prog = Math.max(0, Math.min(1, (0.6f - uy) / 1.3f));
+			// Once the bucket has tipped past level its water runs out over the lip in a stream down onto the chute, the stream
+			// starting at the lip and moving with it, and thinning as the bucket empties.
+			if (tipping && uy < 0.05f) {
+				float left = Math.max(0, Math.min(1, (uy + 0.7f) / 0.75f)); // 1 just past level, 0 once it is upside down
 				float c = (float) Math.cos(Math.atan2(uz, uy)), sn = (float) Math.sin(Math.atan2(uz, uy));
 				float lipY = p[0] + 0.12f * c + 0.17f * sn, lipZ = p[1] + 0.12f * sn - 0.17f * c;
-				float landZ = -0.56f, landY = CHUTE_BUCKET + 0.02f;
-				float drop = Math.min(1, prog / 0.6f), melt = prog < 0.6f ? 1 : 1 - (prog - 0.6f) / 0.4f;
-				float half = 0.085f * melt;
-				float cz = lipZ + (landZ - lipZ) * drop;
-				float bottom = Math.max(landY, lipY + (landY - lipY) * drop - half);
-				if (half > 0.005f)
-					Draw.box(ms, water, Draw.still(fluid), -half * 1.3f, bottom, cz - half, half * 1.3f, bottom + 2 * half * (0.4f + 0.6f * melt), cz + half,
-						tint, light);
+				float landZ = Math.min(lipZ - 0.06f, -0.5f), landY = CHUTE_BUCKET + 0.02f;
+				float w = 0.03f + 0.09f * left, t = 0.015f + 0.025f * left;
+				if (lipY > landY + 0.01f && left > 0.02f) {
+					float dy = lipY - landY, dzz = lipZ - landZ;
+					float len = (float) Math.sqrt(dy * dy + dzz * dzz);
+					ms.pushPose();
+					ms.translate(0, landY, landZ);
+					ms.mulPose(Axis.XP.rotationDegrees((float) Math.toDegrees(Math.atan2(dzz, dy))));
+					Draw.box(ms, water, Draw.flowing(fluid), -w, 0, -t, w, len, t, tint, light);
+					ms.popPose();
+				}
 			}
 		}
 		ms.popPose();

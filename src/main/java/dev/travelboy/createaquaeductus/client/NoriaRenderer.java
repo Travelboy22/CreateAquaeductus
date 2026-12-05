@@ -54,8 +54,14 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 		if (be.axis() == Direction.Axis.X)
 			ms.mulPose(Axis.YP.rotationDegrees(90));
 		drawWheel(ms, buffers, light, be.renderAngle(partial), be.wheelSign(), be.outletSide(), turning ? fluid : FluidStack.EMPTY, tint);
-		if (be.outletSide() != 0)
+		if (be.outletSide() != 0) {
 			drawFunnel(ms, buffers, light, be.outletSide(), turning ? fluid : FluidStack.EMPTY, tint);
+			Direction sideDir = Direction.fromAxisAndDirection(be.axis(),
+				be.outletSide() > 0 ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE);
+			if (be.getLevel() != null && dev.travelboy.createaquaeductus.data.AqAqueducts.isAqueduct(
+					be.getLevel().getBlockState(be.getBlockPos().above(NoriaBlock.OUTLET_HEIGHT).relative(sideDir))))
+				drawEndBoard(ms, buffers, light, be.outletSide());
+		}
 		ms.popPose();
 	}
 
@@ -214,6 +220,22 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 			Draw.surface(ms, water, Draw.still(fluid), -wl, -wl, wl, wl, FUNNEL_WATER, tint, light);
 		}
 		ms.popPose();
+	}
+
+	/**
+	 * The aqueduct under the funnel is open at its end towards the wheel; a wooden board with battens closes it, so the
+	 * water stands against something instead of hanging in the air at the wheel's side. In the wheel's frame.
+	 */
+	private static void drawEndBoard(PoseStack ms, MultiBufferSource buffers, int light, int side) {
+		TextureAtlasSprite plank = Draw.sprite("minecraft:block/spruce_planks");
+		TextureAtlasSprite post = Draw.sprite("minecraft:block/stripped_spruce_log");
+		VertexConsumer vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
+		float y0 = NoriaBlock.OUTLET_HEIGHT - 0.42f, y1 = NoriaBlock.OUTLET_HEIGHT + 0.5f;
+		float z0 = side > 0 ? 0.445f : -0.5f, z1 = side > 0 ? 0.5f : -0.445f;
+		Draw.box(ms, vc, plank, -0.32f, y0, z0, 0.32f, y1, z1, WHITE, light);
+		float b0 = side > 0 ? 0.415f : -0.445f, b1 = side > 0 ? 0.445f : -0.415f;
+		for (float y : new float[] { y0 + 0.1f, y1 - 0.2f })
+			Draw.box(ms, vc, post, -0.3f, y, b0, 0.3f, y + 0.07f, b1, WHITE, light);
 	}
 
 	/** A bamboo tube along local +Y: closed at the bottom by a node, open at the top so the water inside shows. */

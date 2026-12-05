@@ -130,6 +130,7 @@ pond(ox, 2, 6, 14, 17)
 b.set(at(ox, (4, 3, 13)), state(f'{MOD}:archimedes_screw', facing='north', short_chute=True))                                   # (reaching under the screw's slant: no ground in its way)
 b.set(at(ox, (4, 2, 12)), CISTERN)                       # under the screw's chute; also the bucket chain's bottom section
 lifter(ox, 'bucket_chain', (4, 6, 12), 3)              # (4, 5..3, 12), then the cistern
+b.set(at(ox, (4, 3, 12)), state(f'{MOD}:bucket_chain_segment', facing='north', chute='south'))  # the screw's chute meets it
 for x in range(5, 8):
     b.set(at(ox, (x, 3, 13)), shaft('x'))
     b.set(at(ox, (x, 6, 12)), shaft('x'))

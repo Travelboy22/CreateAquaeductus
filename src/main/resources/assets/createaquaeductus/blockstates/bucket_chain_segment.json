@@ -1,36 +1,200 @@
 {
-  "variants": {
-    "facing=north,upper=false": {
-      "model": "createaquaeductus:block/bucket_chain_segment",
-      "y": 0
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment",
+        "y": 0
+      }
     },
-    "facing=north,upper=true": {
-      "model": "createaquaeductus:block/bucket_chain_segment",
-      "y": 0
+    {
+      "when": {
+        "facing": "north",
+        "chute": "none|east|south|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_north",
+        "y": 0
+      }
     },
-    "facing=east,upper=false": {
-      "model": "createaquaeductus:block/bucket_chain_segment",
-      "y": 90
+    {
+      "when": {
+        "facing": "north",
+        "chute": "none|north|south|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_east",
+        "y": 0
+      }
     },
-    "facing=east,upper=true": {
-      "model": "createaquaeductus:block/bucket_chain_segment",
-      "y": 90
+    {
+      "when": {
+        "facing": "north",
+        "chute": "none|north|east|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_south",
+        "y": 0
+      }
     },
-    "facing=south,upper=false": {
-      "model": "createaquaeductus:block/bucket_chain_segment",
-      "y": 180
+    {
+      "when": {
+        "facing": "north",
+        "chute": "none|north|east|south"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_west",
+        "y": 0
+      }
     },
-    "facing=south,upper=true": {
-      "model": "createaquaeductus:block/bucket_chain_segment",
-      "y": 180
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment",
+        "y": 90
+      }
     },
-    "facing=west,upper=false": {
-      "model": "createaquaeductus:block/bucket_chain_segment",
-      "y": 270
+    {
+      "when": {
+        "facing": "east",
+        "chute": "none|north|south|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_north",
+        "y": 90
+      }
     },
-    "facing=west,upper=true": {
-      "model": "createaquaeductus:block/bucket_chain_segment",
-      "y": 270
+    {
+      "when": {
+        "facing": "east",
+        "chute": "none|north|east|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_east",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "chute": "none|north|east|south"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_south",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "chute": "none|east|south|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_west",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "chute": "none|north|east|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_north",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "chute": "none|north|east|south"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_east",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "chute": "none|east|south|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_south",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "chute": "none|north|south|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_west",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "chute": "none|north|east|south"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_north",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "chute": "none|east|south|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_east",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "chute": "none|north|south|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_south",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "chute": "none|north|east|west"
+      },
+      "apply": {
+        "model": "createaquaeductus:block/bucket_chain_segment_girt_west",
+        "y": 270
+      }
     }
-  }
+  ]
 }

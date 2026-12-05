@@ -15,6 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -22,9 +24,31 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * One block of a lifter's body (trough, casing or frame). It has no logic: the head finds its segments and draws the
  * moving parts (screw blades, paddles, buckets) along them.
  * FACING is the direction the water travels (towards the head); UPPER is the chain pump's upper or lower half-step.
+ * CHUTE: the side a lifter head's chute points in from (a screw pouring into the cistern this bucket chain stands in);
+ * the bucket chain's frame leaves out its bottom beam on that side, so the chute meets it.
  */
 public class LifterSegmentBlock extends HorizontalDirectionalBlock implements ProperWaterloggedBlock {
 	public static final BooleanProperty UPPER = BooleanProperty.create("upper");
+	public static final EnumProperty<ChuteSide> CHUTE = EnumProperty.create("chute", ChuteSide.class);
+
+	public enum ChuteSide implements StringRepresentable {
+		NONE, NORTH, EAST, SOUTH, WEST;
+
+		@Override
+		public String getSerializedName() {
+			return name().toLowerCase(java.util.Locale.ROOT);
+		}
+
+		static ChuteSide of(Direction d) {
+			return switch (d) {
+				case NORTH -> NORTH;
+				case EAST -> EAST;
+				case SOUTH -> SOUTH;
+				case WEST -> WEST;
+				default -> NONE;
+			};
+		}
+	}
 
 	private static final VoxelShape CORE = Block.box(2, 2, 2, 14, 14, 14);
 	private static final VoxelShape LOWER_HALF = Block.box(0, 0, 0, 16, 9, 16);
@@ -36,7 +60,8 @@ public class LifterSegmentBlock extends HorizontalDirectionalBlock implements Pr
 	public LifterSegmentBlock(LifterKind kind, Properties props) {
 		super(props);
 		this.kind = kind;
-		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(UPPER, false).setValue(WATERLOGGED, false));
+		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(UPPER, false).setValue(WATERLOGGED, false)
+			.setValue(CHUTE, ChuteSide.NONE));
 	}
 
 	@Override
@@ -46,13 +71,14 @@ public class LifterSegmentBlock extends HorizontalDirectionalBlock implements Pr
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, UPPER, WATERLOGGED);
+		builder.add(FACING, UPPER, WATERLOGGED, CHUTE);
 	}
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
 		boolean upper = kind == LifterKind.CHAIN_PUMP && ctx.getClickLocation().y - ctx.getClickedPos().getY() > 0.5;
-		return withWater(defaultBlockState().setValue(FACING, ctx.getHorizontalDirection()).setValue(UPPER, upper), ctx);
+		BlockState s = defaultBlockState().setValue(FACING, ctx.getHorizontalDirection()).setValue(UPPER, upper);
+		return withWater(s.setValue(CHUTE, chuteSide(ctx.getLevel(), ctx.getClickedPos())), ctx);
 	}
 
 	@Override
@@ -82,6 +108,18 @@ public class LifterSegmentBlock extends HorizontalDirectionalBlock implements Pr
 	protected BlockState updateShape(BlockState state, Direction dir, BlockState neighbour, LevelAccessor level, BlockPos pos,
 			BlockPos neighbourPos) {
 		updateWater(level, state, pos);
+		if (dir.getAxis().isHorizontal())
+			state = state.setValue(CHUTE, chuteSide(level, pos));
 		return super.updateShape(state, dir, neighbour, level, pos, neighbourPos);
+	}
+
+	/** The side from which a lifter head's chute points into this block, if any. */
+	public static ChuteSide chuteSide(BlockGetter level, BlockPos pos) {
+		for (Direction d : Direction.Plane.HORIZONTAL) {
+			BlockState n = level.getBlockState(pos.relative(d));
+			if (n.getBlock() instanceof LifterHeadBlock && n.getValue(LifterHeadBlock.HORIZONTAL_FACING) == d.getOpposite())
+				return ChuteSide.of(d);
+		}
+		return ChuteSide.NONE;
 	}
 }

@@ -157,7 +157,7 @@ class Build:
             w, d = self.size[0], self.size[2]
             turned = {}
             for (x, y, z), (n, props) in self.blocks.items():
-                props = tuple((k, OPP[v] if k == 'facing' and v in OPP and v not in ('up', 'down') else v) for k, v in props)
+                props = tuple((k, OPP[v] if k in ('facing', 'chute') and v in OPP and v not in ('up', 'down') else v) for k, v in props)
                 turned[(w - 1 - x, y, d - 1 - z)] = (n, props)
             self.blocks = turned
         palette, index, blocks = [], {}, []
@@ -290,6 +290,8 @@ def cistern():
     b.set((4, 5, 4), state(f'{MOD}:bucket_chain', facing='north'))
     for y in (3, 4):
         b.set((4, y, 4), state(f'{MOD}:bucket_chain_segment', facing='north'))
+    # the screw's chute points into the lower section from the south: that side's bottom beam is left out
+    b.set((4, 3, 4), state(f'{MOD}:bucket_chain_segment', facing='north', chute='south'))
     b.fill((4, 1, 3), (4, 3, 3), BRICKS)
     b.set((4, 4, 3), CISTERN)
     for x in range(5, 9):
