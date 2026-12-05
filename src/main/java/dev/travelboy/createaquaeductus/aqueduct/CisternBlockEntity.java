@@ -55,7 +55,7 @@ public class CisternBlockEntity extends BlockEntity {
 	}
 
 	public static void serverTick(Level level, BlockPos pos, BlockState state, CisternBlockEntity be) {
-		int cap = AqStats.aqueduct().cisternCapacity();
+		int cap = AqStats.cistern().capacity();
 		if (be.tank.getCapacity() != cap)
 			be.tank.setCapacity(cap);
 		if (!be.changed)

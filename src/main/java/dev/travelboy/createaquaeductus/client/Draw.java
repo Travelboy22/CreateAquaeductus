@@ -106,6 +106,53 @@ public final class Draw {
 			both(p, vc, s, x, floorY, zWall, x, top, zWall, x, yEnd, zEnd, x, floorY, zEnd, x < 0 ? -1 : 1, 0, 0, len, depth, argb, light);
 	}
 
+	/**
+	 * Running water: a sheet {@code 2 * halfX} wide from (zFrom, yFrom) to (zTo, yTo), drawn from both sides, with the
+	 * flowing texture running from the first edge to the second (the animated texture moves along +v).
+	 */
+	public static void flow(PoseStack ms, VertexConsumer vc, TextureAtlasSprite s, float halfX, float zFrom, float yFrom, float zTo,
+			float yTo, int argb, int light) {
+		PoseStack.Pose p = ms.last();
+		float len = (float) Math.min(1, Math.sqrt((zTo - zFrom) * (zTo - zFrom) + (yTo - yFrom) * (yTo - yFrom)));
+		float u0 = s.getU(0), u1 = s.getU(Math.min(1, 2 * halfX)), v0 = s.getV(0), v1 = s.getV(len);
+		for (int side = 0; side < 2; side++) {
+			float ny = side == 0 ? 1 : -1;
+			if (side == 0) {
+				vertex(p, vc, -halfX, yFrom, zFrom, u0, v0, 0, ny, 0, argb, light);
+				vertex(p, vc, -halfX, yTo, zTo, u0, v1, 0, ny, 0, argb, light);
+				vertex(p, vc, halfX, yTo, zTo, u1, v1, 0, ny, 0, argb, light);
+				vertex(p, vc, halfX, yFrom, zFrom, u1, v0, 0, ny, 0, argb, light);
+			} else {
+				vertex(p, vc, halfX, yFrom, zFrom, u1, v0, 0, ny, 0, argb, light);
+				vertex(p, vc, halfX, yTo, zTo, u1, v1, 0, ny, 0, argb, light);
+				vertex(p, vc, -halfX, yTo, zTo, u0, v1, 0, ny, 0, argb, light);
+				vertex(p, vc, -halfX, yFrom, zFrom, u0, v0, 0, ny, 0, argb, light);
+			}
+		}
+	}
+
+	/**
+	 * A level water surface over x0..x1, z from {@code zFrom} to {@code zTo}, at height y, with the texture slid along z by
+	 * {@code offset} blocks (growing offset moves the water towards -z). Split where the texture wraps, so it never
+	 * reaches outside its sprite.
+	 */
+	public static void scrolledSurface(PoseStack ms, VertexConsumer vc, TextureAtlasSprite s, float x0, float x1, float zFrom, float zTo,
+			float y, float offset, int argb, int light) {
+		PoseStack.Pose p = ms.last();
+		float u0 = s.getU(0), u1 = s.getU(Math.min(1, x1 - x0));
+		float z = zFrom;
+		while (z < zTo - 1e-4f) {
+			float v = ((z + offset) % 1 + 1) % 1;
+			float end = Math.min(zTo, z + (1 - v));
+			float va = s.getV(v), vb = s.getV(v + (end - z));
+			vertex(p, vc, x0, y, z, u0, va, 0, 1, 0, argb, light);
+			vertex(p, vc, x0, y, end, u0, vb, 0, 1, 0, argb, light);
+			vertex(p, vc, x1, y, end, u1, vb, 0, 1, 0, argb, light);
+			vertex(p, vc, x1, y, z, u1, va, 0, 1, 0, argb, light);
+			z = end;
+		}
+	}
+
 	/** A quad drawn from both sides. */
 	public static void both(PoseStack.Pose p, VertexConsumer vc, TextureAtlasSprite s, float x1, float y1, float z1, float x2, float y2,
 			float z2, float x3, float y3, float z3, float x4, float y4, float z4, float nx, float ny, float nz, float du, float dv,

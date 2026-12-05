@@ -1,7 +1,7 @@
 // Create: Aquaeductus - KubeJS 6 (Minecraft 1.20.1) examples. Copy into kubejs/server_scripts and run /reload.
 
 // 1. Machine values. Each file replaces the mod's default file; fields you leave out keep their defaults.
-//    Files: archimedes_screw, chain_pump, bucket_chain, noria, aqueduct (see the README for every field).
+//    Files: archimedes_screw, chain_pump, bucket_chain, noria, cistern (see the README for every field).
 ServerEvents.highPriorityData(event => {
   // a taller, slower bucket chain
   event.addJson('createaquaeductus:aquaeductus/bucket_chain.json', {
@@ -9,10 +9,9 @@ ServerEvents.highPriorityData(event => {
     flow_per_rpm: 0.4,
     stress_per_block: 2.0
   })
-  // aqueducts must fall one block every 16 blocks instead of 32, and outlets never make water blocks
-  event.addJson('createaquaeductus:aquaeductus/aqueduct.json', {
-    max_level_run: 16,
-    outlet_places_sources: false
+  // bigger cisterns: 16 buckets
+  event.addJson('createaquaeductus:aquaeductus/cistern.json', {
+    capacity: 16000
   })
 })
 

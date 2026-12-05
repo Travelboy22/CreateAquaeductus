@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 
 import dev.travelboy.createaquaeductus.book.WaterworksTrigger;
+import dev.travelboy.createaquaeductus.data.AqAqueducts;
 import dev.travelboy.createaquaeductus.data.AqFluids;
 import dev.travelboy.createaquaeductus.data.AqStats;
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
@@ -50,6 +51,11 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 	private Status status = Status.NO_CURRENT;
 	private double carry;
 	private int checkCooldown;
+	/** +1 when the stream under the wheel runs along {@link #across()}, -1 against it. Synced. */
+	private int spin = 1;
+	/** Which side along the axle the pots empty to: +1, -1, or 0 for none. Synced. */
+	private int outletSide;
+	private double flowSum;
 
 	// client
 	private float angle, lastAngle;
@@ -81,6 +87,19 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 		return status == Status.TURNING || status == Status.NO_OUTLET;
 	}
 
+	/**
+	 * The sign of the wheel's turn in the renderer's frame (axle along +Z, turning about it), chosen so the bottom of the
+	 * wheel moves downstream: the current pushes the paddles, and the pots climb the downstream side.
+	 */
+	public int wheelSign() {
+		return axis() == Direction.Axis.Z ? spin : -spin;
+	}
+
+	/** Which way along the axle the top pots pour (+1 = positive axis direction), or 0 when there is no outlet. */
+	public int outletSide() {
+		return outletSide;
+	}
+
 	public float renderAngle(float partial) {
 		return lastAngle + (angle - lastAngle) * partial;
 	}
@@ -88,10 +107,13 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 	public static void clientTick(Level level, BlockPos pos, BlockState state, NoriaBlockEntity be) {
 		be.lastAngle = be.angle;
 		if (be.status == Status.TURNING || be.status == Status.NO_OUTLET) {
-			be.angle += be.clientRpm * 360f / 1200f;
+			be.angle += be.wheelSign() * be.clientRpm * 360f / 1200f;
 			if (be.angle > 360) {
 				be.angle -= 360;
 				be.lastAngle -= 360;
+			} else if (be.angle < 0) {
+				be.angle += 360;
+				be.lastAngle += 360;
 			}
 		}
 	}
@@ -103,14 +125,18 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 	private void tickServer(Level level, BlockPos pos) {
 		AqStats.Noria stats = AqStats.noria();
 		Status before = status;
+		int spinBefore = spin, sideBefore = outletSide;
 		if (--checkCooldown <= 0) {
 			checkCooldown = 20;
 			if (!discClear(level, pos)) {
 				status = Status.BLOCKED;
 				riverFluid = Fluids.EMPTY;
 			} else {
+				flowSum = 0;
 				riverFluid = current(level, pos, stats.minCurrentBlocks());
 				status = riverFluid == Fluids.EMPTY ? Status.NO_CURRENT : Status.TURNING;
+				if (Math.abs(flowSum) > 1.0e-3)
+					spin = flowSum > 0 ? 1 : -1;
 			}
 		}
 
@@ -121,15 +147,20 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 			carry -= want;
 			if (want > 0 && (tank.isEmpty() || tank.getFluid().getFluid().isSame(riverFluid)))
 				tank.fill(new FluidStack(riverFluid, want), IFluidHandler.FluidAction.EXECUTE);
-			IFluidHandler out = outlet(level, pos);
-			if (out != null && !tank.isEmpty()) {
+			Direction aqueductSide = feedAqueduct(level, pos, true);
+			IFluidHandler out = aqueductSide != null ? null : outlet(level, pos);
+			if (aqueductSide != null) {
+				tank.setFluid(FluidStack.EMPTY); // the aqueduct carries all the pots bring up
+			} else if (out != null && !tank.isEmpty()) {
 				int moved = out.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
 				if (moved > 0)
 					tank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
 			}
-			status = out == null ? Status.NO_OUTLET : Status.TURNING;
+			status = out == null && aqueductSide == null ? Status.NO_OUTLET : Status.TURNING;
+		} else {
+			feedAqueduct(level, pos, false);
 		}
-		if (status != before) {
+		if (status != before || spin != spinBefore || outletSide != sideBefore) {
 			if (status == Status.TURNING && before != Status.NO_OUTLET)
 				WaterworksTrigger.fireNear(level, pos, "noria_turning");
 			sync(level, pos);
@@ -168,6 +199,8 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 				Fluid f = AqFluids.collected(fs);
 				if (f == Fluids.EMPTY || !AqFluids.hasCurrent(level, p, fs))
 					continue;
+				var flow = fs.getFlow(level, p);
+				flowSum += flow.x * across.getStepX() + flow.z * across.getStepZ();
 				if (found == Fluids.EMPTY)
 					found = f;
 				if (found.isSame(f)) {
@@ -179,12 +212,45 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 		return count >= minBlocks ? found : Fluids.EMPTY;
 	}
 
+	/**
+	 * A TerraFirmaCraft aqueduct beside the top of the wheel, on either side along the axle: while {@code turning} the wheel
+	 * keeps it full (the pots pour into its open end), otherwise it lets it empty. Returns the side it feeds, or null.
+	 */
+	@Nullable
+	private Direction feedAqueduct(Level level, BlockPos pos, boolean turning) {
+		Direction fed = null;
+		for (Direction.AxisDirection ad : Direction.AxisDirection.values()) {
+			Direction side = Direction.fromAxisAndDirection(axis(), ad);
+			BlockPos p = pos.above(NoriaBlock.OUTLET_HEIGHT).relative(side);
+			if (!AqAqueducts.isAqueduct(level.getBlockState(p)))
+				continue;
+			Fluid fluid = riverFluid == Fluids.EMPTY ? Fluids.WATER : riverFluid;
+			if (turning && fed == null && AqAqueducts.feed(level, p, side.getOpposite(), fluid))
+				fed = side;
+			else
+				AqAqueducts.stopFeeding(level, p, side.getOpposite());
+		}
+		// stop the aqueduct's open end towards the wheel from pouring back down through it
+		AqAqueducts.stopper(level, pos.above(NoriaBlock.OUTLET_HEIGHT), fed != null);
+		Direction shown = fed;
+		if (shown == null && turning)
+			for (Direction.AxisDirection ad : Direction.AxisDirection.values()) {
+				Direction side = Direction.fromAxisAndDirection(axis(), ad);
+				if (AqFluids.handler(level, pos.above(NoriaBlock.OUTLET_HEIGHT).relative(side), side.getOpposite()) != null) {
+					shown = side;
+					break;
+				}
+			}
+		outletSide = shown == null ? 0 : shown.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1;
+		return fed;
+	}
+
 	/** Where the pots empty: a tank at hub + 3 up, beside the wheel on either side along the axle. */
 	@Nullable
 	private IFluidHandler outlet(Level level, BlockPos pos) {
 		for (Direction.AxisDirection ad : Direction.AxisDirection.values()) {
 			Direction side = Direction.fromAxisAndDirection(axis(), ad);
-			BlockPos p = pos.above(NoriaBlock.RADIUS).relative(side);
+			BlockPos p = pos.above(NoriaBlock.OUTLET_HEIGHT).relative(side);
 			IFluidHandler h = AqFluids.handler(level, p, side.getOpposite());
 			if (h != null)
 				return h;
@@ -197,7 +263,7 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 		tooltip.add(Component.literal("    ").append(Component.translatable("block.createaquaeductus.noria")).withStyle(ChatFormatting.GRAY));
 		tooltip.add(Component.literal("     ").append(Component.translatable(status.key()))
 			.withStyle(status == Status.TURNING ? ChatFormatting.AQUA : ChatFormatting.GOLD));
-		tooltip.add(Component.literal("     ").append(Component.translatable("createaquaeductus.goggles.lift", NoriaBlock.RADIUS * 2))
+		tooltip.add(Component.literal("     ").append(Component.translatable("createaquaeductus.goggles.lift", NoriaBlock.RADIUS + NoriaBlock.OUTLET_HEIGHT))
 			.withStyle(ChatFormatting.DARK_GRAY));
 		return true;
 	}
@@ -208,6 +274,8 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 		tag.put("Tank", tank.writeToNBT(new CompoundTag()));
 		tag.putInt("Status", status.ordinal());
 		tag.putFloat("Rpm", AqStats.noria().rpm());
+		tag.putByte("Spin", (byte) spin);
+		tag.putByte("OutletSide", (byte) outletSide);
 	}
 
 	@Override
@@ -216,6 +284,8 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 		tank.readFromNBT(tag.getCompound("Tank"));
 		status = Status.values()[Math.floorMod(tag.getInt("Status"), Status.values().length)];
 		clientRpm = tag.getFloat("Rpm");
+		spin = tag.contains("Spin") && tag.getByte("Spin") < 0 ? -1 : 1;
+		outletSide = tag.getByte("OutletSide");
 	}
 
 	@Override

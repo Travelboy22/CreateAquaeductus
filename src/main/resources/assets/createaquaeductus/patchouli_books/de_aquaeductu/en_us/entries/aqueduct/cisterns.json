@@ -7,7 +7,7 @@
     {
       "type": "patchouli:spotlight",
       "item": "createaquaeductus:cistern",
-      "text": "A stone basin that holds 8 buckets. Use it between two lifters, or at the end of a line. A comparator reads how full it is."
+      "text": "A stone basin that holds 8 buckets. Lifters and norias pour into it; a bucket chain built down into it lifts its water on. A comparator reads how full it is. Create pipes and tanks are Create's business: the machines pour into a Create tank but never take water out of one."
     },
     {
       "type": "patchouli:crafting",

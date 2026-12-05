@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 
 import dev.travelboy.createaquaeductus.book.WaterworksTrigger;
+import dev.travelboy.createaquaeductus.data.AqAqueducts;
 import dev.travelboy.createaquaeductus.data.AqFluids;
 import dev.travelboy.createaquaeductus.data.AqStats;
 import net.minecraft.ChatFormatting;
@@ -28,7 +29,7 @@ import net.minecraftforge.fluids.capability.templates.FluidTank;
 
 public class LifterHeadBlockEntity extends KineticBlockEntity {
 	public enum Status {
-		WORKING, NO_ROTATION, NO_BODY, TOO_TALL, NO_WATER, NO_OUTLET, OUTLET_FULL, OVERSTRESSED;
+		WORKING, NO_ROTATION, NO_BODY, TOO_TALL, NO_WATER, NO_OUTLET, OUTLET_FULL, OVERSTRESSED, BACKWARDS, OBSTRUCTED;
 
 		public String key() {
 			return "createaquaeductus.status." + name().toLowerCase(java.util.Locale.ROOT);
@@ -59,6 +60,8 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 	private Intake.Source source = Intake.Source.NONE;
 	private int lift;
 	private int scanCooldown;
+	/** A screw whose tube would pass through a solid block (see {@link #obstructed}). */
+	private boolean blocked;
 	private double flowCarry;
 	private int worldDrawn;
 	private int pourTicks;
@@ -141,7 +144,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 		Direction facing = facing();
 		body.clear();
 		BlockPos pos = worldPosition;
-		boolean upper = true;
+		boolean upper = kind.headUpper();
 		int limit = kind.stats().maxLift() * 2 + 4;
 		for (int i = 0; i < limit + 64; i++) {
 			BlockPos next = kind.next(pos, facing, upper);
@@ -154,14 +157,31 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			pos = next;
 			upper = nextUpper;
 		}
+		// a bucket chain may stand with its bottom end in a cistern or an aqueduct well, below its last shaft section
+		if (kind == LifterKind.BUCKET_CHAIN) {
+			BlockPos below = (body.isEmpty() ? worldPosition : body.get(body.size() - 1)).below();
+			if (Intake.isSump(level.getBlockState(below)))
+				body.add(below);
+		}
 		BlockPos bottom = body.isEmpty() ? worldPosition : body.get(body.size() - 1);
 		lift = worldPosition.getY() - bottom.getY();
 
 		if (level.isClientSide)
 			return;
+		// the chain pump draws its trough along its sections: make sure they know (they hide their own loose trough)
+		if (kind == LifterKind.CHAIN_PUMP)
+			for (BlockPos p : body) {
+				BlockState s = level.getBlockState(p);
+				if (s.hasProperty(LifterSegmentBlock.LINKED) && !s.getValue(LifterSegmentBlock.LINKED)) {
+					level.setBlock(p, s.setValue(LifterSegmentBlock.LINKED, true), 2);
+					level.scheduleTick(p, s.getBlock(), 40);
+				}
+			}
 		Set<BlockPos> structure = new HashSet<>(body);
 		structure.add(worldPosition);
-		source = body.isEmpty() ? Intake.Source.NONE : Intake.find(level, bottom, structure, kind.stats().minWaterBlocks());
+		blocked = kind == LifterKind.ARCHIMEDES_SCREW ? obstructed(structure)
+			: kind == LifterKind.CHAIN_PUMP && troughObstructed(structure);
+		source = body.isEmpty() ? Intake.Source.NONE : Intake.find(level, bottom, structure, kind.stats().minWaterBlocks(), kind);
 
 		float impact = computeImpact();
 		if (impact != syncedImpact) {
@@ -170,6 +190,43 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 				getOrCreateNetwork().updateStressFor(this, impact);
 			sendData();
 		}
+	}
+
+	/**
+	 * The screw's tube runs diagonally, so between each block of its body and the next it passes through the corners of
+	 * the two blocks beside that step: the one under the upper block and the one over the lower block. It won't turn while
+	 * anything solid stands there (the ground, a pillar): it would be grinding through it. Water and plants are fine.
+	 */
+	private boolean obstructed(Set<BlockPos> structure) {
+		BlockPos prev = worldPosition;
+		for (BlockPos next : body) {
+			for (BlockPos corner : new BlockPos[] { prev.below(), next.above() }) {
+				if (structure.contains(corner))
+					continue;
+				if (!level.getBlockState(corner).getCollisionShape(level, corner).isEmpty())
+					return true;
+			}
+			prev = next;
+		}
+		return false;
+	}
+
+	/**
+	 * The chain pump's trough runs straight at its slope, so in a lower-half section it sinks below the back of the block
+	 * into the one underneath. It won't run while that block is solid (the bottom section is left out: the trough ends in
+	 * its middle).
+	 */
+	private boolean troughObstructed(Set<BlockPos> structure) {
+		for (int i = 0; i < body.size() - 1; i++) {
+			BlockPos p = body.get(i);
+			BlockState s = level.getBlockState(p);
+			if (!s.hasProperty(LifterSegmentBlock.UPPER) || s.getValue(LifterSegmentBlock.UPPER))
+				continue;
+			BlockPos below = p.below();
+			if (!structure.contains(below) && !level.getBlockState(below).getCollisionShape(level, below).isEmpty())
+				return true;
+		}
+		return false;
 	}
 
 	private float computeImpact() {
@@ -193,10 +250,14 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			now = Status.NO_BODY;
 		else if (lift > stats.maxLift())
 			now = Status.TOO_TALL;
+		else if (blocked)
+			now = Status.OBSTRUCTED;
 		else if (speed == 0)
 			now = Status.NO_ROTATION;
 		else if (isOverStressed())
 			now = Status.OVERSTRESSED;
+		else if (!liftsThisWay())
+			now = Status.BACKWARDS;
 		else if (source.fluid() == net.minecraft.world.level.material.Fluids.EMPTY)
 			now = Status.NO_WATER;
 		else
@@ -215,7 +276,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 				} else {
 					tank.fill(got, IFluidHandler.FluidAction.EXECUTE);
 					liftedNow = got;
-					if (!source.isTank() && stats.drainWorldWater()) {
+					if (!source.isStaged() && stats.drainWorldWater()) {
 						worldDrawn += got.getAmount();
 						while (worldDrawn >= 1000) {
 							worldDrawn -= 1000;
@@ -230,9 +291,24 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			flowCarry = 0;
 		}
 
-		if (!tank.isEmpty()) {
-			Direction facing = facing();
-			IFluidHandler target = AqFluids.handler(level, worldPosition.relative(facing), facing.getOpposite());
+		Direction facing = facing();
+		BlockPos front = kind().outlet(worldPosition, facing);
+		if (AqAqueducts.isAqueduct(level.getBlockState(front))) {
+			// A TerraFirmaCraft aqueduct in front: the running machine is the water source at its open end, and the line
+			// carries everything it lifts. When the machine stops the aqueduct empties and the line drains.
+			if (now == Status.WORKING && AqAqueducts.feed(level, front, facing.getOpposite(), source.fluid())) {
+				moved = tank.getFluidAmount();
+				tank.setFluid(FluidStack.EMPTY);
+				// the aqueduct's open end under the head would spill there: stop it, where the chute runs
+				AqAqueducts.stopper(level, worldPosition.below(), true);
+			} else {
+				AqAqueducts.stopFeeding(level, front, facing.getOpposite());
+				AqAqueducts.stopper(level, worldPosition.below(), false);
+				if (now == Status.WORKING && tank.getFluidAmount() >= tank.getCapacity())
+					now = Status.NO_OUTLET;
+			}
+		} else if (!tank.isEmpty()) {
+			IFluidHandler target = AqFluids.handler(level, front, facing.getOpposite());
 			if (target != null) {
 				moved = target.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
 				if (moved > 0)
@@ -259,7 +335,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 				WaterworksTrigger.fireNear(level, worldPosition, "water_lifted");
 				if (lift >= 10)
 					WaterworksTrigger.fireNear(level, worldPosition, "lifted_high");
-				if (source.isTank())
+				if (source.isStaged())
 					WaterworksTrigger.fireNear(level, worldPosition, "staged_lift");
 			}
 			status = now;
@@ -269,6 +345,27 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 				shownFluid = fluidNow.isEmpty() ? shownFluid : fluidNow;
 			sendData();
 		}
+	}
+
+	/**
+	 * The screw lifts whichever way it turns (its flights suit its turning). The chain pump only lifts when its paddles climb
+	 * the trough; the bucket chain only when its buckets rise at the back and tip forward over the drum, into the outlet.
+	 */
+	public boolean liftsThisWay() {
+		return switch (kind()) {
+			case ARCHIMEDES_SCREW -> true;
+			case CHAIN_PUMP -> chainSign() * getSpeed() > 0;
+			// the buckets must rise at the back, so they tip forward over the drum, out of the front of the head
+			case BUCKET_CHAIN -> chainSign() * getSpeed() < 0;
+		};
+	}
+
+	/**
+	 * +1 or -1: the sign that turns Create's rotation about the positive cross axis into rotation about the renderer's
+	 * cross axis (+X after turning to look down the body).
+	 */
+	public int chainSign() {
+		return facing().getClockWise().getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1;
 	}
 
 	@Override

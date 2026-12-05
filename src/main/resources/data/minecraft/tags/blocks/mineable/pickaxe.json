@@ -1,8 +1,6 @@
 {
   "values": [
-    "createaquaeductus:aqueduct_channel",
-    "createaquaeductus:aqueduct_outlet",
     "createaquaeductus:cistern",
-    "createaquaeductus:aqueduct_arch"
+    "createaquaeductus:aqueduct_well"
   ]
 }

@@ -1,21 +1,21 @@
 {
   "name": "Getting Started",
-  "icon": "createaquaeductus:aqueduct_outlet",
+  "icon": "createaquaeductus:archimedes_screw",
   "category": "createaquaeductus:basics",
   "sortnum": 1,
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "createaquaeductus:aqueduct_outlet",
-      "text": "Water only flows downhill. To bring it up to a field or a house on a hill, you need a lifter at the river and an aqueduct from the top of the lifter to the place you want water."
+      "item": "createaquaeductus:archimedes_screw",
+      "text": "Water only flows downhill. To bring it up to a field or a house on a hill, you need a lifter at the river and something at the top of the lifter to carry the water on."
     },
     {
       "type": "patchouli:text",
-      "text": "A simple first line: an $(l)Archimedes Screw$() from the river bank up to an $(l)Aqueduct Channel$(), a few channels along the hillside, and an $(l)Aqueduct Outlet$() at the end. The outlet fills a barrel under it, or makes a pool of real water if there is nothing below."
+      "text": "With TerraFirmaCraft, that is an $(l)aqueduct$(): every lifter pours down a chute out of its head into the block in front and one down, so start the line there and run it to where you want water. While the machine runs it keeps the whole line full, and the water spills out of the far end."
     },
     {
       "type": "patchouli:text",
-      "text": "Without Create power yet? A $(l)Noria$() turns in the river current by itself."
+      "text": "Without it, pour into a $(l)Cistern$(), a Create fluid tank, or Create pipes. Without Create power yet? A $(l)Noria$() turns in the river current by itself."
     }
   ]
 }

@@ -1,34 +1,66 @@
 {
   "variants": {
-    "facing=north,upper=false": {
+    "facing=north,linked=false,upper=false": {
+      "model": "createaquaeductus:block/chain_pump_segment_loose_lower",
+      "y": 0
+    },
+    "facing=north,linked=true,upper=false": {
       "model": "createaquaeductus:block/chain_pump_segment_lower",
       "y": 0
     },
-    "facing=north,upper=true": {
+    "facing=north,linked=false,upper=true": {
+      "model": "createaquaeductus:block/chain_pump_segment_loose_upper",
+      "y": 0
+    },
+    "facing=north,linked=true,upper=true": {
       "model": "createaquaeductus:block/chain_pump_segment_upper",
       "y": 0
     },
-    "facing=east,upper=false": {
+    "facing=east,linked=false,upper=false": {
+      "model": "createaquaeductus:block/chain_pump_segment_loose_lower",
+      "y": 90
+    },
+    "facing=east,linked=true,upper=false": {
       "model": "createaquaeductus:block/chain_pump_segment_lower",
       "y": 90
     },
-    "facing=east,upper=true": {
+    "facing=east,linked=false,upper=true": {
+      "model": "createaquaeductus:block/chain_pump_segment_loose_upper",
+      "y": 90
+    },
+    "facing=east,linked=true,upper=true": {
       "model": "createaquaeductus:block/chain_pump_segment_upper",
       "y": 90
     },
-    "facing=south,upper=false": {
+    "facing=south,linked=false,upper=false": {
+      "model": "createaquaeductus:block/chain_pump_segment_loose_lower",
+      "y": 180
+    },
+    "facing=south,linked=true,upper=false": {
       "model": "createaquaeductus:block/chain_pump_segment_lower",
       "y": 180
     },
-    "facing=south,upper=true": {
+    "facing=south,linked=false,upper=true": {
+      "model": "createaquaeductus:block/chain_pump_segment_loose_upper",
+      "y": 180
+    },
+    "facing=south,linked=true,upper=true": {
       "model": "createaquaeductus:block/chain_pump_segment_upper",
       "y": 180
     },
-    "facing=west,upper=false": {
+    "facing=west,linked=false,upper=false": {
+      "model": "createaquaeductus:block/chain_pump_segment_loose_lower",
+      "y": 270
+    },
+    "facing=west,linked=true,upper=false": {
       "model": "createaquaeductus:block/chain_pump_segment_lower",
       "y": 270
     },
-    "facing=west,upper=true": {
+    "facing=west,linked=false,upper=true": {
+      "model": "createaquaeductus:block/chain_pump_segment_loose_upper",
+      "y": 270
+    },
+    "facing=west,linked=true,upper=true": {
       "model": "createaquaeductus:block/chain_pump_segment_upper",
       "y": 270
     }

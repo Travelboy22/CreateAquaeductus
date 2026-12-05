@@ -49,18 +49,12 @@ public final class AqStats {
 		}
 	}
 
-	/** Channels, outlets and cisterns. */
-	public record Aqueduct(int maxLevelRun, int channelCapacity, int transferRate, int outletPourRate, boolean outletPlacesSources,
-			int cisternCapacity) {
-		public static Codec<Aqueduct> codec(Aqueduct d) {
+	/** The cistern, the stone tank between two lifters. */
+	public record Cistern(int capacity) {
+		public static Codec<Cistern> codec(Cistern d) {
 			return RecordCodecBuilder.create(i -> i.group(
-				Codec.intRange(0, 4096).optionalFieldOf("max_level_run", d.maxLevelRun).forGetter(Aqueduct::maxLevelRun),
-				Codec.intRange(10, 1_000_000).optionalFieldOf("channel_capacity", d.channelCapacity).forGetter(Aqueduct::channelCapacity),
-				Codec.intRange(1, 1_000_000).optionalFieldOf("transfer_rate", d.transferRate).forGetter(Aqueduct::transferRate),
-				Codec.intRange(1, 1_000_000).optionalFieldOf("outlet_pour_rate", d.outletPourRate).forGetter(Aqueduct::outletPourRate),
-				Codec.BOOL.optionalFieldOf("outlet_places_sources", d.outletPlacesSources).forGetter(Aqueduct::outletPlacesSources),
-				Codec.intRange(1000, 10_000_000).optionalFieldOf("cistern_capacity", d.cisternCapacity).forGetter(Aqueduct::cisternCapacity)
-			).apply(i, Aqueduct::new));
+				Codec.intRange(1000, 10_000_000).optionalFieldOf("capacity", d.capacity).forGetter(Cistern::capacity)
+			).apply(i, Cistern::new));
 		}
 	}
 
@@ -68,20 +62,17 @@ public final class AqStats {
 	public static final Lifter CHAIN_PUMP_DEFAULT = new Lifter(8, 1.25, 1.0, 2, false);
 	public static final Lifter BUCKET_CHAIN_DEFAULT = new Lifter(16, 0.5, 1.5, 2, false);
 	public static final Noria NORIA_DEFAULT = new Noria(10, 1, 2f, false);
-	public static final Aqueduct AQUEDUCT_DEFAULT = new Aqueduct(32, 1000, 100, 100, true, 8000);
+	public static final Cistern CISTERN_DEFAULT = new Cistern(8000);
 
 	private static Lifter screw = SCREW_DEFAULT, chainPump = CHAIN_PUMP_DEFAULT, bucketChain = BUCKET_CHAIN_DEFAULT;
 	private static Noria noria = NORIA_DEFAULT;
-	private static Aqueduct aqueduct = AQUEDUCT_DEFAULT;
+	private static Cistern cistern = CISTERN_DEFAULT;
 
 	public static Lifter screw() { return screw; }
 	public static Lifter chainPump() { return chainPump; }
 	public static Lifter bucketChain() { return bucketChain; }
 	public static Noria noria() { return noria; }
-	public static Aqueduct aqueduct() { return aqueduct; }
-
-	/** For GameTests: replace the aqueduct values for a moment. */
-	public static void setAqueductForTest(Aqueduct a) { aqueduct = a; }
+	public static Cistern cistern() { return cistern; }
 
 	public static void onAddReloadListeners(AddReloadListenerEvent event) {
 		event.addListener(new Loader());
@@ -98,9 +89,9 @@ public final class AqStats {
 			chainPump = read(files, "chain_pump", Lifter.codec(CHAIN_PUMP_DEFAULT), CHAIN_PUMP_DEFAULT);
 			bucketChain = read(files, "bucket_chain", Lifter.codec(BUCKET_CHAIN_DEFAULT), BUCKET_CHAIN_DEFAULT);
 			noria = read(files, "noria", Noria.codec(NORIA_DEFAULT), NORIA_DEFAULT);
-			aqueduct = read(files, "aqueduct", Aqueduct.codec(AQUEDUCT_DEFAULT), AQUEDUCT_DEFAULT);
-			CreateAquaeductus.LOGGER.info("Loaded Aquaeductus machine values: screw {}, chain pump {}, bucket chain {}, noria {}, aqueduct {}",
-				screw, chainPump, bucketChain, noria, aqueduct);
+			cistern = read(files, "cistern", Cistern.codec(CISTERN_DEFAULT), CISTERN_DEFAULT);
+			CreateAquaeductus.LOGGER.info("Loaded Aquaeductus machine values: screw {}, chain pump {}, bucket chain {}, noria {}, cistern {}",
+				screw, chainPump, bucketChain, noria, cistern);
 		}
 
 		private static <T> T read(Map<ResourceLocation, JsonElement> files, String name, Codec<T> codec, T fallback) {

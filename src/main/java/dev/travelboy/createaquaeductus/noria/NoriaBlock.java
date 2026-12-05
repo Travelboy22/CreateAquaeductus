@@ -27,11 +27,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The hub of a noria: a 7-block water wheel with clay pots on its rim, turned by the river itself (no Create power).
  * Place the hub 3 blocks above moving water (a TFC river or flowing water) with the wheel's disc free. The pots empty
- * at the top into a channel or tank beside the wheel, at hub height + 3, on either side along the axle.
+ * at the top, through a funnel, into an aqueduct or tank beside the wheel at hub height + 2, on either side along the axle.
  */
 public class NoriaBlock extends BaseEntityBlock implements ProperWaterloggedBlock {
 	public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
 	public static final int RADIUS = 3;
+	/**
+	 * How far above the hub the outlet is: the aqueduct or tank beside the wheel, one block below its top. The tubes pour
+	 * into a funnel standing on it, at the height of the wheel's top.
+	 */
+	public static final int OUTLET_HEIGHT = RADIUS - 1;
 	private static final VoxelShape X = Block.box(0, 5, 5, 16, 11, 11);
 	private static final VoxelShape Z = Block.box(5, 5, 0, 11, 11, 16);
 
@@ -48,8 +53,9 @@ public class NoriaBlock extends BaseEntityBlock implements ProperWaterloggedBloc
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-		// the wheel faces the player: the axle runs left-right
-		return withWater(defaultBlockState().setValue(AXIS, ctx.getHorizontalDirection().getClockWise().getAxis()), ctx);
+		// the wheel faces the player, like Create's water wheel: the axle points the way the player looks, so the whole
+		// circle of the wheel is in front of them
+		return withWater(defaultBlockState().setValue(AXIS, ctx.getHorizontalDirection().getAxis()), ctx);
 	}
 
 	@Override

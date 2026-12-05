@@ -1,8 +1,0 @@
-{
-  "max_level_run": 32,
-  "channel_capacity": 1000,
-  "transfer_rate": 100,
-  "outlet_pour_rate": 100,
-  "outlet_places_sources": true,
-  "cistern_capacity": 8000
-}

@@ -7,9 +7,7 @@
     "createaquaeductus:bucket_chain",
     "createaquaeductus:bucket_chain_segment",
     "createaquaeductus:noria",
-    "createaquaeductus:aqueduct_channel",
-    "createaquaeductus:aqueduct_outlet",
     "createaquaeductus:cistern",
-    "createaquaeductus:aqueduct_arch"
+    "createaquaeductus:aqueduct_well"
   ]
 }

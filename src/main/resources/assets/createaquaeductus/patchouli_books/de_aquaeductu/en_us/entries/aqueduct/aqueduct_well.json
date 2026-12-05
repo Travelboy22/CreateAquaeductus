@@ -1,0 +1,27 @@
+{
+  "name": "Aqueduct Wells",
+  "icon": "createaquaeductus:aqueduct_well",
+  "category": "createaquaeductus:aqueduct",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "createaquaeductus:aqueduct_well",
+      "text": "A deep stone channel piece for the bottom of a bucket chain. Run an aqueduct line into one of its open ends; while the line is full, the well fills, and a bucket chain standing in it lifts that water on."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "The well never lets the line spill into it, and it holds no water of its own."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:tfc/aqueduct_well",
+      "flag": "mod:tfc"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:vanilla/aqueduct_well",
+      "flag": "!mod:tfc"
+    }
+  ]
+}

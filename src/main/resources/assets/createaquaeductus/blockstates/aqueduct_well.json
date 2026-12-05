@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "axis=x,fed=false": {
+      "model": "createaquaeductus:block/aqueduct_well"
+    },
+    "axis=x,fed=true": {
+      "model": "createaquaeductus:block/aqueduct_well"
+    },
+    "axis=z,fed=false": {
+      "model": "createaquaeductus:block/aqueduct_well",
+      "y": 90
+    },
+    "axis=z,fed=true": {
+      "model": "createaquaeductus:block/aqueduct_well",
+      "y": 90
+    }
+  }
+}

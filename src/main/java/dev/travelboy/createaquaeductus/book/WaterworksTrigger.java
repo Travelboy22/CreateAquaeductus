@@ -21,8 +21,7 @@ import net.minecraftforge.common.util.FakePlayer;
  * Advancement criterion {@code createaquaeductus:waterworks} with an {@code event} name, fired for players near a
  * machine when it does something for the first time after starting. Used by De Aquaeductu's milestones.
  * <p>Events: {@code noria_turning}, {@code water_lifted}, {@code lifted_high} (one lifter, 10 or more blocks),
- * {@code staged_lift} (a lifter drawing from a tank), {@code aqueduct_step} (water pouring down a step),
- * {@code fountain} (an outlet making a water source).
+ * {@code staged_lift} (a lifter drawing from a tank), {@code aqueduct_fed} (a machine filling a TerraFirmaCraft aqueduct).
  */
 public class WaterworksTrigger extends SimpleCriterionTrigger<WaterworksTrigger.Instance> {
 	public static final ResourceLocation ID = CreateAquaeductus.id("waterworks");

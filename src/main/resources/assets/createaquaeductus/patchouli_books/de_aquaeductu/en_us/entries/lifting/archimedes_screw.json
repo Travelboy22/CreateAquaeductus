@@ -7,15 +7,15 @@
     {
       "type": "patchouli:spotlight",
       "item": "createaquaeductus:archimedes_screw",
-      "text": "A wooden screw in a sloped trough. Each turn carries water one step up the slope. It rises one block for every block back, up to 6 blocks."
+      "text": "A wooden screw in a sloped trough. Each turn traps a pocket of water between its flights and carries it one step up the slope. It rises one block for every block back, up to 6 blocks."
     },
     {
       "type": "patchouli:text",
-      "text": "Place the head where the water should come out, facing the channel or tank. Then hold screw sections and right-click the head: each click adds a section at the bottom end, until it reaches the water."
+      "text": "Place the head facing the way the water should go: it pours down its chute into the block in front and one down, where the aqueduct or tank goes. Then hold screw sections and right-click the head: each click adds a section at the bottom end, until it reaches the water."
     },
     {
       "type": "patchouli:text",
-      "text": "Turn it with a shaft into the back of the head. It needs 1 stress unit per RPM for each block it lifts, and moves 2 mB per tick for each RPM."
+      "text": "Turn it with a shaft into either side of the head: a pair of bevel gears inside turns the screw. It needs 1 stress unit per RPM for each block it lifts, and moves 2 mB per tick for each RPM. The screw slants past the corners of the blocks beside its slope: keep them clear of anything solid, or it will not turn."
     },
     {
       "type": "patchouli:crafting",

@@ -3,8 +3,7 @@ package dev.travelboy.createaquaeductus.registry;
 import java.util.function.Supplier;
 
 import dev.travelboy.createaquaeductus.CreateAquaeductus;
-import dev.travelboy.createaquaeductus.aqueduct.ArchBlock;
-import dev.travelboy.createaquaeductus.aqueduct.ChannelBlock;
+import dev.travelboy.createaquaeductus.aqueduct.AqueductWellBlock;
 import dev.travelboy.createaquaeductus.aqueduct.CisternBlock;
 import dev.travelboy.createaquaeductus.lifter.LifterHeadBlock;
 import dev.travelboy.createaquaeductus.lifter.LifterKind;
@@ -12,6 +11,7 @@ import dev.travelboy.createaquaeductus.lifter.LifterSegmentBlock;
 import dev.travelboy.createaquaeductus.lifter.LifterSegmentItem;
 import dev.travelboy.createaquaeductus.noria.NoriaBlock;
 import net.minecraft.world.item.BlockItem;
+import dev.travelboy.createaquaeductus.noria.AqueductStopperBlock;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -49,12 +49,18 @@ public final class AqBlocks {
 		() -> new LifterHeadBlock(LifterKind.BUCKET_CHAIN, wood()));
 	public static final RegistryObject<LifterSegmentBlock> BUCKET_CHAIN_SEGMENT = segment("bucket_chain_segment",
 		LifterKind.BUCKET_CHAIN);
-	public static final RegistryObject<NoriaBlock> NORIA = block("noria", () -> new NoriaBlock(wood()));
+	public static final RegistryObject<NoriaBlock> NORIA = BLOCKS.register("noria", () -> new NoriaBlock(wood()));
+	static {
+		ITEMS.register("noria", () -> new dev.travelboy.createaquaeductus.noria.NoriaItem(NORIA.get(), new Item.Properties()));
+	}
 
-	public static final RegistryObject<ChannelBlock> AQUEDUCT_CHANNEL = block("aqueduct_channel", () -> new ChannelBlock(false, stone()));
-	public static final RegistryObject<ChannelBlock> AQUEDUCT_OUTLET = block("aqueduct_outlet", () -> new ChannelBlock(true, stone()));
+	/** No item: placed by a machine in front of the open end of the aqueduct it feeds (see AqueductStopperBlock). */
+	public static final RegistryObject<AqueductStopperBlock> AQUEDUCT_STOPPER = BLOCKS.register("aqueduct_stopper",
+		() -> new AqueductStopperBlock(BlockBehaviour.Properties.of().noCollission().noOcclusion().noLootTable().instabreak()
+			.pushReaction(PushReaction.DESTROY)));
+
 	public static final RegistryObject<CisternBlock> CISTERN = block("cistern", () -> new CisternBlock(stone()));
-	public static final RegistryObject<ArchBlock> AQUEDUCT_ARCH = block("aqueduct_arch", () -> new ArchBlock(stone()));
+	public static final RegistryObject<AqueductWellBlock> AQUEDUCT_WELL = block("aqueduct_well", () -> new AqueductWellBlock(stone()));
 
 	private static <B extends Block> RegistryObject<B> block(String name, Supplier<B> factory) {
 		RegistryObject<B> b = BLOCKS.register(name, factory);

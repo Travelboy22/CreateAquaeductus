@@ -6,6 +6,7 @@ import com.simibubi.create.foundation.block.IBE;
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
 import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.core.BlockPos;
@@ -21,28 +22,34 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The top of a lifter. FACING points the way the water comes out (into a channel, cistern or other tank). It takes
- * Create rotation: the screw through a shaft at its back, the chain pump and bucket chain through shafts at its sides.
+ * The top of a lifter. FACING points the way the water comes out: down a chute into the block in front and one down
+ * (an aqueduct, cistern or other tank). It takes Create rotation through shafts at its sides.
+ * <p>
+ * SHORT_CHUTE: a bucket chain stands right in front (built down into the cistern this head pours into), so the chute
+ * stops at the head's front face instead of reaching into the bucket chain's shaft, where its buckets run.
  */
 public class LifterHeadBlock extends HorizontalKineticBlock implements IBE<LifterHeadBlockEntity>, ProperWaterloggedBlock {
 	private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 4, 16), Block.box(1, 4, 1, 15, 15, 15));
+
+	public static final BooleanProperty SHORT_CHUTE = BooleanProperty.create("short_chute");
 
 	public final LifterKind kind;
 
 	public LifterHeadBlock(LifterKind kind, Properties props) {
 		super(props);
 		this.kind = kind;
-		registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false));
+		registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false).setValue(SHORT_CHUTE, false));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		super.createBlockStateDefinition(builder.add(WATERLOGGED));
+		super.createBlockStateDefinition(builder.add(WATERLOGGED, SHORT_CHUTE));
 	}
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-		return withWater(defaultBlockState().setValue(HORIZONTAL_FACING, ctx.getHorizontalDirection()), ctx);
+		BlockState s = defaultBlockState().setValue(HORIZONTAL_FACING, ctx.getHorizontalDirection());
+		return withWater(s.setValue(SHORT_CHUTE, bucketChainInFront(ctx.getLevel(), ctx.getClickedPos(), s)), ctx);
 	}
 
 	@Override
@@ -79,6 +86,15 @@ public class LifterHeadBlock extends HorizontalKineticBlock implements IBE<Lifte
 	public BlockState updateShape(BlockState state, Direction dir, BlockState neighbour, LevelAccessor level, BlockPos pos,
 			BlockPos neighbourPos) {
 		updateWater(level, state, pos);
+		if (dir == state.getValue(HORIZONTAL_FACING))
+			state = state.setValue(SHORT_CHUTE, bucketChainInFront(level, pos, state));
 		return super.updateShape(state, dir, neighbour, level, pos, neighbourPos);
+	}
+
+	/** Whether a bucket chain's head or shaft section stands in the block in front of this head. */
+	public static boolean bucketChainInFront(BlockGetter level, BlockPos pos, BlockState state) {
+		BlockState front = level.getBlockState(pos.relative(state.getValue(HORIZONTAL_FACING)));
+		return (front.getBlock() instanceof LifterHeadBlock h && h.kind == LifterKind.BUCKET_CHAIN)
+			|| (front.getBlock() instanceof LifterSegmentBlock s && s.kind == LifterKind.BUCKET_CHAIN);
 	}
 }

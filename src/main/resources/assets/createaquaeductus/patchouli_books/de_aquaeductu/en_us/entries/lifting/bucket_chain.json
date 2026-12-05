@@ -11,7 +11,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Stand the shaft blocks in a column under the head. Shafts go into the sides of the head. It moves 0.5 mB per tick for each RPM, and needs 1.5 stress units per RPM for each block."
+      "text": "Stand the shaft blocks in a column under the head. Shafts go into the sides of the head. The buckets hang between two chains; they rise at the back and tip forward over the top onto the chute, which pours into the block in front and one down. Turned the other way it lifts nothing. It moves 0.5 mB per tick for each RPM, and needs 1.5 stress units per RPM for each block."
     },
     {
       "type": "patchouli:crafting",

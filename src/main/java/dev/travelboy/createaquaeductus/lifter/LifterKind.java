@@ -12,7 +12,7 @@ import net.minecraft.util.StringRepresentable;
  * segment blocks running down behind and below it into the water.
  */
 public enum LifterKind implements StringRepresentable {
-	/** Archimedes screw: rises one block for every block back (45 degrees). Turned along its own axis. */
+	/** Archimedes screw: rises one block for every block back (45 degrees). */
 	ARCHIMEDES_SCREW("archimedes_screw", AqStats::screw),
 	/** Chinese square-pallet chain pump ("dragon backbone"): a trough rising one block for every two back. */
 	CHAIN_PUMP("chain_pump", AqStats::chainPump),
@@ -36,15 +36,34 @@ public enum LifterKind implements StringRepresentable {
 		return stats.get();
 	}
 
-	/** The screw turns about the line of the screw (the head's facing); the chain machines about the cross axis. */
+	/**
+	 * Every lifter takes its rotation from a shaft across the machine (at right angles to its facing), through either side
+	 * of the head. The screw meets it with a pair of bevel gears, the two chain machines carry their wheel on it.
+	 */
 	public Direction.Axis rotationAxis(Direction facing) {
-		return this == ARCHIMEDES_SCREW ? facing.getAxis() : facing.getClockWise().getAxis();
+		return facing.getClockWise().getAxis();
 	}
 
 	public boolean hasShaftTowards(Direction facing, Direction face) {
-		if (this == ARCHIMEDES_SCREW)
-			return face == facing.getOpposite();
 		return face.getAxis() == rotationAxis(facing);
+	}
+
+	/**
+	 * Where the head pours, from the head: the block in front and one down. The screw and the chain pump bring their water up
+	 * to about the head's floor, and the bucket chain's buckets tip forward over a drum in the middle of the head; a TFC
+	 * aqueduct carries its water in the top of its block, so it has to lie one block lower to catch it. Each head pours
+	 * along a chute out of its front, down into that block.
+	 */
+	public BlockPos outlet(BlockPos head, Direction facing) {
+		return head.relative(facing).below();
+	}
+
+	/**
+	 * Chain pump: whether the head counts as an upper-half block when walking down. It doesn't: the first section is one back
+	 * and one down, so the trough's line passes through the middle of the head, where the chain wheel turns on the shaft.
+	 */
+	public boolean headUpper() {
+		return this != CHAIN_PUMP;
 	}
 
 	/**

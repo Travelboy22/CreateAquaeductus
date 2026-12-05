@@ -10,7 +10,7 @@ import net.createmod.ponder.api.registration.PonderTagRegistrationHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.registries.RegistryObject;
 
-/** Create's Ponder scenes for every machine and aqueduct piece: hold the Ponder key over an item to watch how it works. */
+/** Create's Ponder scenes for every machine and the cistern: hold the Ponder key over an item to watch how it works. */
 public class AqPonderPlugin implements PonderPlugin {
 	public static final ResourceLocation TAG = new ResourceLocation(CreateAquaeductus.MOD_ID, "aqueductus");
 
@@ -28,18 +28,15 @@ public class AqPonderPlugin implements PonderPlugin {
 		h.forComponents(AqBlocks.CHAIN_PUMP, AqBlocks.CHAIN_PUMP_SEGMENT)
 			.addStoryBoard("chain_pump", AqPonderScenes::chainPump, TAG, AllCreatePonderTags.KINETIC_APPLIANCES, AllCreatePonderTags.FLUIDS);
 		h.forComponents(AqBlocks.BUCKET_CHAIN, AqBlocks.BUCKET_CHAIN_SEGMENT)
-			.addStoryBoard("bucket_chain", AqPonderScenes::bucketChain, TAG, AllCreatePonderTags.KINETIC_APPLIANCES, AllCreatePonderTags.FLUIDS);
+			.addStoryBoard("bucket_chain", AqPonderScenes::bucketChain, TAG, AllCreatePonderTags.KINETIC_APPLIANCES, AllCreatePonderTags.FLUIDS)
+			.addStoryBoard("cistern", AqPonderScenes::cistern, TAG)
+			.addStoryBoard("aqueduct_well", AqPonderScenes::aqueductWell, TAG);
 		h.forComponents(AqBlocks.NORIA)
 			.addStoryBoard("noria", AqPonderScenes::noria, TAG, AllCreatePonderTags.FLUIDS);
-		h.forComponents(AqBlocks.AQUEDUCT_CHANNEL)
-			.addStoryBoard("aqueduct_channel", AqPonderScenes::channel, TAG, AllCreatePonderTags.FLUIDS);
-		h.forComponents(AqBlocks.AQUEDUCT_OUTLET)
-			.addStoryBoard("aqueduct_outlet", AqPonderScenes::outlet, TAG, AllCreatePonderTags.FLUIDS);
 		h.forComponents(AqBlocks.CISTERN)
-			.addStoryBoard("cistern", AqPonderScenes::cistern, TAG, AllCreatePonderTags.FLUIDS)
-			.addStoryBoard("aqueduct_channel", AqPonderScenes::channel, TAG);
-		h.forComponents(AqBlocks.AQUEDUCT_ARCH)
-			.addStoryBoard("aqueduct_arch", AqPonderScenes::arch, TAG, AllCreatePonderTags.DECORATION);
+			.addStoryBoard("cistern", AqPonderScenes::cistern, TAG, AllCreatePonderTags.FLUIDS);
+		h.forComponents(AqBlocks.AQUEDUCT_WELL)
+			.addStoryBoard("aqueduct_well", AqPonderScenes::aqueductWell, TAG, AllCreatePonderTags.FLUIDS);
 	}
 
 	@Override
@@ -52,7 +49,7 @@ public class AqPonderPlugin implements PonderPlugin {
 			.register();
 		var tag = helper.addToTag(TAG);
 		for (RegistryObject<?> b : new RegistryObject<?>[] { AqBlocks.ARCHIMEDES_SCREW, AqBlocks.CHAIN_PUMP, AqBlocks.BUCKET_CHAIN,
-				AqBlocks.NORIA, AqBlocks.AQUEDUCT_CHANNEL, AqBlocks.AQUEDUCT_OUTLET, AqBlocks.CISTERN, AqBlocks.AQUEDUCT_ARCH })
+				AqBlocks.NORIA, AqBlocks.CISTERN, AqBlocks.AQUEDUCT_WELL })
 			tag.add(b.getId());
 	}
 }

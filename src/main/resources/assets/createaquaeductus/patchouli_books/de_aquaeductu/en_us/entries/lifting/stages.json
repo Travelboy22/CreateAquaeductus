@@ -7,11 +7,11 @@
     {
       "type": "patchouli:spotlight",
       "item": "createaquaeductus:cistern",
-      "text": "One lifter not high enough? Let it pour into a $(l)Cistern$(), and stand the bottom of the next lifter beside that cistern. It will draw from the cistern instead of the river."
+      "text": "One lifter not high enough? A bucket chain can take the next stage. Let the first lifter pour into a $(l)Cistern$(), and build the bucket chain down into it: the cistern is its bottom section, and the buckets dip into its water."
     },
     {
       "type": "patchouli:text",
-      "text": "Each stage needs its own power. A tall hill may take a screw, then a bucket chain, then another."
+      "text": "Or lead an aqueduct line into an $(l)Aqueduct Well$() and build the bucket chain down into that: it scoops up the water of the line and lifts it into a higher one. Each stage needs its own power."
     }
   ],
   "advancement": "createaquaeductus:water_lifted"
