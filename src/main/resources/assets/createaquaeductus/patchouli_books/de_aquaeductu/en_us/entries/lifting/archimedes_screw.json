@@ -20,14 +20,24 @@
     {
       "type": "patchouli:crafting",
       "recipe": "createaquaeductus:tfc/archimedes_screw",
+      "flag": "mod:tfc"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:tfc/archimedes_screw_segment",
       "flag": "mod:tfc",
-      "recipe2": "createaquaeductus:tfc/archimedes_screw_segment"
+      "title": "Screw Section"
     },
     {
       "type": "patchouli:crafting",
       "recipe": "createaquaeductus:vanilla/archimedes_screw",
+      "flag": "!mod:tfc"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createaquaeductus:vanilla/archimedes_screw_segment",
       "flag": "!mod:tfc",
-      "recipe2": "createaquaeductus:vanilla/archimedes_screw_segment"
+      "title": "Screw Section"
     }
   ]
 }
