@@ -24,9 +24,9 @@ adds the next section at the bottom end, in the right diagonal spot. Sneak to pl
 | **Bucket Chain** (Roman bucket chain / sakia) | straight down a shaft | up to 16 | 0.5 mB/t per RPM | 1.5 su/RPM per block lifted | shafts at the sides of the head |
 | **Noria** | 7-block wheel with slanted bamboo tubes | 5 | 10 mB/t | none: the river turns it | river current |
 
-- **Intake.** A screw or chain pump takes water only from the world: at least 2 water blocks around and below its
-  bottom section. World water is **not** used up, so a river or a pond keeps working forever (packs can turn that off
-  with `drain_world_water`). They never draw from a tank.
+- **Intake.** A lifter takes water from the world: at least 2 water blocks around and below its bottom section. World
+  water is **not** used up, so a river or a pond keeps working forever (packs can turn that on with `drainWorldWater`).
+  Screws and chain pumps never draw from a tank; only a bucket chain can stand in a cistern or an aqueduct well.
 - **Stages.** Need more height? The bucket chain takes the next stage: build it down into a **cistern** that the first
   lifter pours into (the cistern is its bottom section and the buckets dip into it), or into an **aqueduct well** that
   a TFC aqueduct line runs into. Create fluid tanks are left to Create: the machines pour into them but never take
@@ -94,32 +94,111 @@ With TFC installed, the TFC recipes are used. They follow its tiers and stay wel
 
 Without TFC, simpler recipes use vanilla and Create items (stone bricks, planks, copper, chain, bucket, shaft).
 
-## Datapacks and KubeJS
+## For modpack makers
 
-Every number can be changed. Recipes are plain datapack recipes, and their ingredients are tags.
+Everything below works without touching code. Values are layered: the **config file** sets the defaults for every
+world, a **datapack** can override single fields per world, and **KubeJS** scripts can change the water a machine lifts
+tick by tick.
 
-**Machine values:** `data/createaquaeductus/aquaeductus/<file>.json`. A pack's file replaces the mod's, and any field it
-leaves out keeps its default.
+### Config files
 
-| File | Fields (default) |
+`config/createaquaeductus-common.toml` holds every machine value and the gameplay rules. Every option has a comment
+with its default and range. It is read at start-up and again whenever the file is saved while the game runs. On
+NeoForge 1.21.1 the Mods list's **Config** button opens it in game.
+
+| Section | Option (default) |
 |---|---|
-| `archimedes_screw.json` | `max_lift` (6), `flow_per_rpm` (2.0), `stress_per_block` (1.0), `min_water_blocks` (2), `drain_world_water` (false) |
-| `chain_pump.json` | `max_lift` (8), `flow_per_rpm` (1.25), `stress_per_block` (1.0), `min_water_blocks` (2), `drain_world_water` (false) |
-| `bucket_chain.json` | `max_lift` (16), `flow_per_rpm` (0.5), `stress_per_block` (1.5), `min_water_blocks` (2), `drain_world_water` (false) |
-| `noria.json` | `flow` (10 mB/t), `min_current_blocks` (1), `rpm` (2, for the look), `drain_world_water` (false) |
-| `cistern.json` | `capacity` (8000) |
+| `machines.archimedes_screw` | `maxLift` (6), `flowPerRpm` (2.0 mB/t per RPM), `stressPerBlock` (1.0 su/RPM per block), `minWaterBlocks` (2), `drainWorldWater` (false) |
+| `machines.chain_pump` | `maxLift` (8), `flowPerRpm` (1.25), `stressPerBlock` (1.0), `minWaterBlocks` (2), `drainWorldWater` (false) |
+| `machines.bucket_chain` | `maxLift` (16), `flowPerRpm` (0.5), `stressPerBlock` (1.5), `minWaterBlocks` (2), `drainWorldWater` (false) |
+| `machines.noria` | `flow` (10 mB/t), `minCurrentBlocks` (1), `rpm` (2, looks only), `drainWorldWater` (false) |
+| `machines.cistern` | `capacity` (8000 mB) |
+| `rules` | `intakeSourceBlocksOnly` (false): only source water blocks count towards `minWaterBlocks`; TFC river water still counts |
+| | `feedTfcAqueducts` (true): machines keep a TFC aqueduct at their outlet full; when false they only pour into tanks and pipes |
+| | `bucketChainFromCisterns` (true), `bucketChainFromAqueductWells` (true): the two ways to lift in stages |
 
-**Tags**
-- Fluids: `createaquaeductus:liftable` lists what the machines carry. `createaquaeductus:not_from_world` lists
-  fluids they may carry but never take from the world.
-- Items and blocks: `createaquaeductus:lifters`, `createaquaeductus:lifter_segments`.
-- Recipe ingredients (TFC recipes): `createaquaeductus:ingredients/*`: `aqueduct_bricks`, `mortar`, `lumber`,
-  `bronze_sheets`, `axles`, `lifter_chains`, `lifter_buckets`, `noria_pots`, `ropes`.
+`drainWorldWater` makes a machine use up one source block near its intake for every 1000 mB it lifts from the world.
 
-**Recipes:** `createaquaeductus:tfc/<block>` with TerraFirmaCraft, `createaquaeductus:vanilla/<block>` without it.
+`config/createaquaeductus-client.toml` is visual only: `waterEffects` (true) draws the water moving in the machines
+and the streams they pour, and `noriaDrips` (true) draws the drips falling from the noria's pots.
 
-[`examples/kubejs/server_scripts/aquaeductus.js`](examples/kubejs/server_scripts/aquaeductus.js) shows all three for
-KubeJS 7: machine values through `ServerEvents.generateData`, tags, and replacing a recipe.
+### Datapack overrides
+
+A file at `data/createaquaeductus/aquaeductus/<machine>.json` overrides single fields for every world that has the
+datapack. Fields left out keep the config value; the mod ships no such files. The files are `archimedes_screw`,
+`chain_pump`, `bucket_chain`, `noria` and `cistern`, with the fields in snake case:
+
+```json
+{ "max_lift": 24, "flow_per_rpm": 0.4, "stress_per_block": 2.0 }
+```
+
+Lifter fields: `max_lift`, `flow_per_rpm`, `stress_per_block`, `min_water_blocks`, `drain_world_water`. Noria fields:
+`flow`, `min_current_blocks`, `rpm`, `drain_world_water`. Cistern field: `capacity`. The values in effect are logged on
+every reload ("Aquaeductus machine values: ...").
+
+### Tags
+
+- Fluids: `createaquaeductus:liftable` lists what the machines carry (water and TFC's fresh, river, salt and spring
+  water). `createaquaeductus:not_from_world` lists fluids they may carry but never take from the world (empty).
+- Items and blocks: `createaquaeductus:lifters` (the three heads) and `createaquaeductus:lifter_segments`.
+- `createaquaeductus:guide_catalysts`: the items that, with a book, craft *De Aquaeductu* (every machine and the cistern).
+- Recipe ingredients of the TFC recipes: `createaquaeductus:ingredients/*`: `aqueduct_bricks`, `mortar`, `lumber`,
+  `bronze_sheets`, `axles`, `lifter_chains`, `lifter_buckets`, `noria_pots`, `ropes`. Swap an ingredient by editing
+  the tag instead of rewriting the recipe.
+
+### Recipes
+
+Plain datapack recipes: `createaquaeductus:tfc/<block>` when TerraFirmaCraft is installed, `createaquaeductus:vanilla/<block>`
+without it (each is gated with a mod-loaded condition). The guide book recipe is `createaquaeductus:de_aquaeductu`, of the
+type `createaquaeductus:crafting_shapeless_keep_catalyst`: a shapeless recipe that leaves its catalyst in the grid.
+
+```json
+{ "type": "createaquaeductus:crafting_shapeless_keep_catalyst",
+  "ingredients": [ { "item": "minecraft:book" }, { "tag": "createaquaeductus:guide_catalysts" } ],
+  "catalyst": { "tag": "createaquaeductus:guide_catalysts" },
+  "result": { "id": "patchouli:guide_book" },
+  "book": "createaquaeductus:de_aquaeductu" }
+```
+
+`book` is optional: with it the result is that Patchouli book, without it the plain `result` item.
+
+### KubeJS
+
+KubeJS is optional; nothing in the mod needs it. With KubeJS 7 (2101.x) installed you get:
+
+**Server events** in `AquaeductusEvents` (server scripts). `event.machine` is `archimedes_screw`, `chain_pump`,
+`bucket_chain` or `noria`; `event.pos` is the lifter's head or the noria's hub; `event.level` is the level.
+
+| Event | Fields | What you can do |
+|---|---|---|
+| `lifting` | `machine`, `pos`, `fluid`, `amount` (mB this tick) | `event.setAmount(n)` changes it, `event.cancel()` stops it for this tick (and an aqueduct it feeds stops being fed). Fires every tick a machine works, so keep it cheap. |
+| `statusChanged` | `machine`, `pos`, `oldStatus`, `newStatus` | react. Lifter statuses: `working`, `no_rotation`, `no_body`, `too_tall`, `no_water`, `no_outlet`, `outlet_full`, `overstressed`, `backwards`, `obstructed`. Noria: `turning`, `no_current`, `no_outlet`, `blocked`. |
+| `aqueductFed` | `machine`, `pos`, `aqueductPos`, `fluid` | react when a machine starts keeping a TFC aqueduct full. |
+
+**Binding** `Aquaeductus`: `Aquaeductus.status(level, pos)`, `Aquaeductus.isWorking(level, pos)`,
+`Aquaeductus.lift(level, pos)`, and `Aquaeductus.stats('bucket_chain')` for the values in effect (`.maxLift()`, ...).
+
+**Recipe schema**: `event.recipes.createaquaeductus.crafting_shapeless_keep_catalyst(result, ingredients, catalyst)`,
+with `.book('namespace:book_id')` to make the result a Patchouli book.
+
+```js
+AquaeductusEvents.lifting(event => {
+  if (event.machine == 'noria' && event.level.isRaining()) event.setAmount(event.amount * 2)
+})
+ServerEvents.recipes(event => {
+  event.recipes.createaquaeductus.crafting_shapeless_keep_catalyst('patchouli:guide_book',
+    ['minecraft:book', 'minecraft:bucket'], 'minecraft:bucket').book('createaquaeductus:de_aquaeductu')
+})
+```
+
+Machine values can also be set from a script with `ServerEvents.generateData` (a datapack override file). The full
+example, [`examples/kubejs/server_scripts/aquaeductus.js`](examples/kubejs/server_scripts/aquaeductus.js), covers
+values, tags, recipes, every event and the binding.
+
+### Java API
+
+Other mods can use `dev.travelboy.createaquaeductus.api` without KubeJS: `AquaeductusEvents.register(listener)` gets
+the same three hooks (`lifting` returns the new amount), and `AquaeductusAPI` answers the same questions as the binding.
 
 ## Compatibility
 
@@ -147,13 +226,15 @@ TerraFirmaCraft (add `-PnoTfc` to leave TFC out).
 - two stages through a cistern;
 - a screw and a noria keeping a TFC aqueduct full, the line spilling and draining again when the screw stops;
 - the chain pump lifting one way and reporting "backwards" the other;
+- a screw or chain pump blocked by a solid block in its slope, and a screw ignoring tanks at its intake;
+- a bucket chain lifting from an aqueduct well, and salt water staying salt;
 - the noria in flowing water and in still water, turning with its stream;
 - TFC river water collecting as fresh water;
 - the section item building the body;
 - the guide book recipe keeping its catalyst, and a milestone advancement completing.
 
-`python -I tools/genresources.py` regenerates the JSON resources (models, blockstates, tags, recipes, default values,
-and the Ponder text from the scene code). `python -I tools/genponder.py` regenerates the Ponder scene structures. `python -I tools/genshowcase.py <folder>` builds
+`python -I tools/genresources.py` regenerates the JSON resources (models, blockstates, tags, recipes, the guide book,
+lang, and the Ponder text from the scene code). `python -I tools/genponder.py` regenerates the Ponder scene structures. `python -I tools/genshowcase.py <folder>` builds
 a showcase structure with every machine working (see the script for how to place it in a superflat world).
 
 ## License
