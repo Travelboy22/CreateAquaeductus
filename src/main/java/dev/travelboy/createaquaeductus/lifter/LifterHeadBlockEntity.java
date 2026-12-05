@@ -153,6 +153,12 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			pos = next;
 			upper = nextUpper;
 		}
+		// a bucket chain may stand with its bottom end in a cistern or an aqueduct well, below its last shaft section
+		if (kind == LifterKind.BUCKET_CHAIN) {
+			BlockPos below = (body.isEmpty() ? worldPosition : body.get(body.size() - 1)).below();
+			if (Intake.isSump(level.getBlockState(below)))
+				body.add(below);
+		}
 		BlockPos bottom = body.isEmpty() ? worldPosition : body.get(body.size() - 1);
 		lift = worldPosition.getY() - bottom.getY();
 
@@ -160,7 +166,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			return;
 		Set<BlockPos> structure = new HashSet<>(body);
 		structure.add(worldPosition);
-		source = body.isEmpty() ? Intake.Source.NONE : Intake.find(level, bottom, structure, kind.stats().minWaterBlocks());
+		source = body.isEmpty() ? Intake.Source.NONE : Intake.find(level, bottom, structure, kind.stats().minWaterBlocks(), kind);
 
 		float impact = computeImpact();
 		if (impact != syncedImpact) {
@@ -216,7 +222,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 				} else {
 					tank.fill(got, IFluidHandler.FluidAction.EXECUTE);
 					liftedNow = got;
-					if (!source.isTank() && stats.drainWorldWater()) {
+					if (!source.isStaged() && stats.drainWorldWater()) {
 						worldDrawn += got.getAmount();
 						while (worldDrawn >= 1000) {
 							worldDrawn -= 1000;
@@ -275,7 +281,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 				WaterworksTrigger.fireNear(level, worldPosition, "water_lifted");
 				if (lift >= 10)
 					WaterworksTrigger.fireNear(level, worldPosition, "lifted_high");
-				if (source.isTank())
+				if (source.isStaged())
 					WaterworksTrigger.fireNear(level, worldPosition, "staged_lift");
 			}
 			status = now;

@@ -53,42 +53,55 @@ BRICK = 'minecraft:block/stone_bricks'
 COPPER = 'minecraft:block/copper_block'
 
 # ---------------------------------------------------------------- lifter heads
-def head_model(name, extra, frame_tex, chute):
-    # no floor: the chain wheel or drum turns in the middle of the head and the paddles or buckets pass through its
-    # bottom, so there are only rails along the two sides at the bottom
-    elements = [
-        el([0, 0, 0], [2, 3, 16], '#frame'), el([14, 0, 0], [16, 3, 16], '#frame'),
-        el([1, 4, 1], [3, 15, 3], '#post'), el([13, 4, 1], [15, 15, 3], '#post'),
-        el([1, 4, 13], [3, 15, 15], '#post'), el([13, 4, 13], [15, 15, 15], '#post'),
-        el([1, 13, 1], [15, 15, 3], '#post'), el([1, 13, 13], [15, 15, 15], '#post'),
-    ] + chute + extra
-    model(name, {'parent': 'minecraft:block/block', 'textures': {'particle': frame_tex, 'frame': frame_tex, 'post': LOG,
-                                                                  'spout': WOOD}, 'elements': elements})
+# Each head is an open timber frame: four corner posts with dark caps, a square of beams round the top with knee braces
+# at the front and back, sills along the bottom of the sides, and on each side a bearing cradle round the drive shaft
+# (two beams with cheek blocks between them, leaving the shaft's square opening). No floor and no roof: the gears, the
+# chain wheel or the drum and its buckets turn inside. A chute leads out of the front, down to the block in front and
+# one down; the bucket chain's chute rests on a crossbeam between its front posts.
+BEARING = 'minecraft:block/stripped_dark_oak_log'
 
 
-# The screw's head is an open timber gearbox: the bevel gears where the cross shaft meets the screw turn inside it, and the
-# screw leaves it through the open lower back, so it has no floor, only rails round the bottom edge.
-model('archimedes_screw', {'parent': 'minecraft:block/block', 'textures': {'particle': WOOD, 'frame': WOOD, 'post': LOG, 'spout': WOOD},
-                           'elements': [
-    el([1, 0, 1], [3, 15, 3], '#post'), el([13, 0, 1], [15, 15, 3], '#post'),
-    el([1, 0, 13], [3, 15, 15], '#post'), el([13, 0, 13], [15, 15, 15], '#post'),
-    el([0, 0, 0], [4, 2, 2], '#frame'), el([12, 0, 0], [16, 2, 2], '#frame'),  # (the chute passes between)
-    el([0, 0, 2], [2, 2, 16], '#frame'), el([14, 0, 2], [16, 2, 16], '#frame'),
-    el([1, 13, 1], [15, 15, 3], '#post'), el([1, 13, 13], [15, 15, 15], '#post'),
-    el([1, 13, 3], [3, 15, 13], '#post'), el([13, 13, 3], [15, 15, 13], '#post'),
-] + [el(a, b, '#spout', uv=uv) for a, b, uv in [
-    # the chute: from under the screw's top end, out through the front, over the aqueduct below and in front
-    ([5, 0, -6], [11, 1, 8], [0, 0, 6, 14]), ([4, 0, -6], [5, 3, 5], [0, 0, 11, 3]), ([11, 0, -6], [12, 3, 5], [0, 0, 11, 3])]]})
-# Chutes out of the front (north = facing), pouring into the aqueduct one block down. The chain pump's runs along the
-# floor from under its chain wheel (walls only in front of the wheel, where the paddles don't pass); the bucket chain's
-# sits at mid height, in front of the buckets, which tip forward onto it over the drum.
-head_model('chain_pump', [], WOOD, [el([5, 0, -6], [11, 1, 8], '#spout', uv=[0, 0, 6, 14]),
-                                    el([4, 0, -6], [5, 3, 2], '#spout', uv=[0, 0, 8, 3]),
-                                    el([11, 0, -6], [12, 3, 2], '#spout', uv=[0, 0, 8, 3])])
-# the bucket chain's head has no roof: the buckets turn over the top of the drum inside it
-head_model('bucket_chain', [], LOG, [el([5, 6, -6], [11, 7, 1], '#spout', uv=[0, 0, 6, 7]),
-                                     el([4, 6, -6], [5, 9, 1], '#spout', uv=[0, 0, 7, 3]),
-                                     el([11, 6, -6], [12, 9, 1], '#spout', uv=[0, 0, 7, 3])])
+def knee(x0, x1, y0, y1, z0, z1, angle):
+    return el([x0, y0, z0], [x1, y1, z1], '#post', {'origin': [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], 'axis': 'z', 'angle': angle})
+
+
+def timber_head(name, chute):
+    els = []
+    for x in (1, 13):
+        for z in (1, 13):
+            els.append(el([x, 0, z], [x + 2, 16, z + 2], '#post'))
+            els.append(el([x - 0.5, 14, z - 0.5], [x + 2.5, 16, z + 2.5], '#cap'))
+    # top beams
+    els += [el([3, 13, 1], [13, 15, 3], '#frame'), el([3, 13, 13], [13, 15, 15], '#frame'),
+            el([1, 13, 3], [3, 15, 13], '#frame'), el([13, 13, 3], [15, 15, 13], '#frame')]
+    # knee braces under the top beams, front and back
+    for z0 in (1.25, 13.25):
+        els += [knee(3, 7, 11, 12.5, z0, z0 + 1.5, 45), knee(9, 13, 11, 12.5, z0, z0 + 1.5, -45)]
+    # sills along the bottom of the sides
+    els += [el([1, 0, 3], [3, 2, 13], '#frame'), el([13, 0, 3], [15, 2, 13], '#frame')]
+    # bearing cradles round the shaft on both sides
+    for x0, x1 in ((0.5, 3), (13, 15.5)):
+        els += [el([x0, 4, 3], [x1, 6, 13], '#bearing'), el([x0, 10, 3], [x1, 12, 13], '#bearing'),
+                el([x0, 6, 4.5], [x1, 10, 6], '#bearing'), el([x0, 6, 10], [x1, 10, 11.5], '#bearing')]
+    model(name, {'parent': 'minecraft:block/block',
+                 'textures': {'particle': WOOD, 'frame': WOOD, 'post': LOG, 'cap': BEARING, 'bearing': BEARING, 'spout': WOOD},
+                 'elements': els + chute})
+
+
+def spout(a, b, uv):
+    return el(a, b, '#spout', uv=uv)
+
+
+# the screw and the chain pump: a chute along the floor, from under the screw's top end (or the chain wheel) out
+# through the front; walls only in front, where nothing turns
+FLOOR_CHUTE = [spout([5, 0, -6], [11, 1, 8], [0, 0, 6, 14]), spout([4, 0, -6], [5, 3, 2], [0, 0, 8, 3]),
+               spout([11, 0, -6], [12, 3, 2], [0, 0, 8, 3]), el([3, 0, 1], [5, 2, 3], '#frame'), el([11, 0, 1], [13, 2, 3], '#frame')]
+timber_head('archimedes_screw', FLOOR_CHUTE)
+timber_head('chain_pump', FLOOR_CHUTE)
+# the bucket chain: a chute at mid height in front of the buckets, which tip forward onto it over the drum; it rests on
+# a crossbeam between the front posts
+timber_head('bucket_chain', [spout([5, 6, -6], [11, 7, 1], [0, 0, 6, 7]), spout([4, 6, -6], [5, 9, 1], [0, 0, 7, 3]),
+                             spout([11, 6, -6], [12, 9, 1], [0, 0, 7, 3]), el([3, 4, 0], [13, 6, 2], '#bearing')])
 for name in ('archimedes_screw', 'chain_pump', 'bucket_chain'):
     blockstate(name, {'variants': {f'facing={f}': {'model': f'{MOD}:block/{name}', 'y': y} for f, y in FACING_Y.items()}})
     item_model(name, f'{MOD}:block/{name}')
@@ -128,10 +141,15 @@ model('chain_pump_segment_item', {'parent': 'minecraft:block/block', 'textures':
                                   'elements': chain_trough(0)})
 
 # Bucket chain: a timber shaft frame
-# (crossbars on the sides only: the buckets run up and down the front and back inside the frame)
-frame = [el([1, 0, 1], [3, 16, 3], '#p'), el([13, 0, 1], [15, 16, 3], '#p'), el([1, 0, 13], [3, 16, 15], '#p'),
-         el([13, 0, 13], [15, 16, 15], '#p'), el([1, 7, 3], [2, 9, 13], '#p'), el([14, 7, 3], [15, 9, 13], '#p')]
-model('bucket_chain_segment', {'parent': 'minecraft:block/block', 'textures': {'particle': LOG, 'p': LOG}, 'elements': frame})
+# A timber shaft set like a mine's: corner posts, girts round the top and bottom (thin at the front and back, where the
+# buckets pass close by), and a diagonal brace on each side.
+frame = [el([x, 0, z], [x + 2, 16, z + 2], '#p') for x in (1, 13) for z in (1, 13)]
+for y0 in (0, 14):
+    frame += [el([1, y0, 3], [3, y0 + 2, 13], '#g'), el([13, y0, 3], [15, y0 + 2, 13], '#g'),
+              el([3, y0, 1], [13, y0 + 2, 2], '#g'), el([3, y0, 14], [13, y0 + 2, 15], '#g')]
+frame += [el([1.5, 7.25, 1.5], [2.5, 8.75, 14.5], '#g', {'origin': [2, 8, 8], 'axis': 'x', 'angle': 45}),
+          el([13.5, 7.25, 1.5], [14.5, 8.75, 14.5], '#g', {'origin': [14, 8, 8], 'axis': 'x', 'angle': -45})]
+model('bucket_chain_segment', {'parent': 'minecraft:block/block', 'textures': {'particle': LOG, 'p': LOG, 'g': WOOD}, 'elements': frame})
 
 for name in ('archimedes_screw_segment', 'bucket_chain_segment'):
     blockstate(name, {'variants': {f'facing={f},upper={u}': {'model': f'{MOD}:block/{name}', 'y': y}
@@ -171,9 +189,20 @@ model('cistern', {'parent': 'minecraft:block/block', 'textures': {'particle': BR
 blockstate('cistern', {'variants': {'': {'model': f'{MOD}:block/cistern'}}})
 item_model('cistern', f'{MOD}:block/cistern')
 
+# ---------------------------------------------------------------- aqueduct well (a bucket chain's bottom in an aqueduct line)
+# a deep stone channel open at both ends along its axis (x here), where the aqueducts meet it
+model('aqueduct_well', {'parent': 'minecraft:block/block', 'textures': {'particle': BRICK, 's': BRICK, 'f': STONE},
+                        'elements': [el([0, 0, 0], [16, 2, 16], '#f'), el([0, 2, 0], [16, 16, 2], '#s'), el([0, 2, 14], [16, 16, 16], '#s'),
+                                     el([0, 14, 0], [2, 16, 16], '#s', faces=['up', 'down', 'east', 'west']),
+                                     el([14, 14, 0], [16, 16, 16], '#s', faces=['up', 'down', 'east', 'west'])]})
+blockstate('aqueduct_well', {'variants': {f'axis={a},fed={f}': ({'model': f'{MOD}:block/aqueduct_well'} if a == 'x' else
+                                                                {'model': f'{MOD}:block/aqueduct_well', 'y': 90})
+                                          for a in ('x', 'z') for f in ('false', 'true')}})
+item_model('aqueduct_well', f'{MOD}:block/aqueduct_well')
+
 # ---------------------------------------------------------------- loot tables
 BLOCKS = ['archimedes_screw', 'archimedes_screw_segment', 'chain_pump', 'chain_pump_segment', 'bucket_chain',
-          'bucket_chain_segment', 'noria', 'cistern']
+          'bucket_chain_segment', 'noria', 'cistern', 'aqueduct_well']
 for b in BLOCKS:
     write(os.path.join(D, 'loot_table', 'blocks', b + '.json'), {
         'type': 'minecraft:block',
@@ -183,7 +212,7 @@ for b in BLOCKS:
 # ---------------------------------------------------------------- tags
 WOODEN = ['archimedes_screw', 'archimedes_screw_segment', 'chain_pump', 'chain_pump_segment', 'bucket_chain',
           'bucket_chain_segment', 'noria']
-STONEY = ['cistern']
+STONEY = ['cistern', 'aqueduct_well']
 write(os.path.join(ROOT, 'data', 'minecraft', 'tags', 'block', 'mineable', 'axe.json'), {'values': [f'{MOD}:{b}' for b in WOODEN]})
 write(os.path.join(ROOT, 'data', 'minecraft', 'tags', 'block', 'mineable', 'pickaxe.json'), {'values': [f'{MOD}:{b}' for b in STONEY]})
 write(os.path.join(ROOT, 'data', 'create', 'tags', 'block', 'wrench_pickup.json'),
@@ -259,6 +288,7 @@ def shapeless(folder, cond, name, ings, count=1):
 
 # TFC. The cistern and the noria: bronze age, no Create needed. (Aqueducts themselves are TFC's own.)
 shaped('tfc', TFC, 'cistern', ['B B', 'BMB', 'BBB'], {'B': 'aqueduct_bricks', 'M': 'mortar'})
+shaped('tfc', TFC, 'aqueduct_well', ['B B', 'B B', 'BMB'], {'B': 'aqueduct_bricks', 'M': 'mortar'})
 shaped('tfc', TFC, 'noria', ['PLP', 'LAL', 'PLP'], {'P': 'noria_pots', 'L': 'lumber', 'A': 'axles'})
 # Screw and chain pump: wood and bronze. Bucket chain: wrought iron chain and wooden buckets.
 shaped('tfc', TFC, 'archimedes_screw', ['LSL', 'LAL'], {'L': 'lumber', 'S': 'bronze_sheets', 'A': 'axles'})
@@ -270,6 +300,7 @@ shaped('tfc', TFC, 'bucket_chain_segment', ['C', 'B', 'C'], {'C': 'lifter_chains
 
 # Without TFC
 shaped('vanilla', NO_TFC, 'cistern', ['S S', 'S S', 'SSS'], {'S': 'minecraft:stone_bricks'})
+shaped('vanilla', NO_TFC, 'aqueduct_well', ['S S', 'S S', 'SCS'], {'S': 'minecraft:stone_bricks', 'C': 'minecraft:cobblestone'})
 shaped('vanilla', NO_TFC, 'noria', ['PLP', 'LAL', 'PLP'], {'P': 'minecraft:flower_pot', 'L': '#minecraft:planks', 'A': 'create:shaft'})
 shaped('vanilla', NO_TFC, 'archimedes_screw', ['LSL', 'LAL'], {'L': '#minecraft:planks', 'S': 'minecraft:copper_ingot', 'A': 'create:shaft'})
 shaped('vanilla', NO_TFC, 'archimedes_screw_segment', ['L', 'S', 'L'], {'L': '#minecraft:planks', 'S': 'minecraft:copper_ingot'}, 2)
@@ -300,6 +331,7 @@ LANG = {
     'block.createaquaeductus.noria': 'Noria',
     'block.createaquaeductus.aqueduct_stopper': 'Aqueduct Stopper',
     'block.createaquaeductus.cistern': 'Cistern',
+    'block.createaquaeductus.aqueduct_well': 'Aqueduct Well',
     'createaquaeductus.status.working': 'Lifting water',
     'createaquaeductus.status.no_rotation': 'Needs rotation',
     'createaquaeductus.status.no_body': 'No sections below the head',
@@ -332,7 +364,7 @@ write(os.path.join(A, 'models', 'item', BOOK + '.json'),
 
 # Any machine or aqueduct piece crafts the book and stays in the grid
 CATALYSTS = ['archimedes_screw', 'archimedes_screw_segment', 'chain_pump', 'chain_pump_segment', 'bucket_chain',
-             'bucket_chain_segment', 'noria', 'cistern']
+             'bucket_chain_segment', 'noria', 'cistern', 'aqueduct_well']
 write(os.path.join(D, 'tags', V['tag_items'], 'guide_catalysts.json'), {'values': [f'{MOD}:{c}' for c in CATALYSTS]})
 write(os.path.join(D, V['recipe_dir'], BOOK + '.json'), {
     'type': f'{MOD}:crafting_shapeless_keep_catalyst', 'category': 'misc',
@@ -443,8 +475,9 @@ ENTRIES = [
         'funnel stands on an aqueduct or tank beside the wheel, one block below its top (2 blocks above the hub), on '
         'either side along the axle. It lifts water 5 blocks.'], ['noria']),
     ('lifting', 'intake', 'The Intake', 'minecraft:water_bucket', None, [
-        'The bottom of a lifter must sit in or just above water, with at least 2 water blocks around it. A river or a '
-        'pond is never used up.',
+        'The bottom of a screw or a chain pump must sit in or just above water in the world, with at least 2 water '
+        'blocks around it: a river, a pond or a well. A river or a pond is never used up. They never take water out of '
+        'a tank.',
         'Wear Engineer\'s Goggles to see what a machine is doing, and why it stopped.'], []),
     ('lifting', 'bucket_chain', 'Bucket Chain', f'{MOD}:bucket_chain', f'{MOD}:water_lifted', [
         'A chain of buckets running over a drum, as the Romans used in wells and mines. It lifts straight up, up to 16 '
@@ -454,9 +487,15 @@ ENTRIES = [
         'front and one down. Turned the other way it lifts nothing. It moves 0.5 mB per tick for each RPM, and needs 1.5 '
         'stress units per RPM for each block.'], ['bucket_chain', 'bucket_chain_segment']),
     ('lifting', 'stages', 'Lifting in Stages', f'{MOD}:cistern', f'{MOD}:water_lifted', [
-        'One lifter not high enough? Let it pour into a $(l)Cistern$(), and stand the bottom of the next lifter beside '
-        'that cistern. It will draw from the cistern instead of the river.',
-        'Each stage needs its own power. A tall hill may take a screw, then a bucket chain, then another.'], []),
+        'One lifter not high enough? A bucket chain can take the next stage. Let the first lifter pour into a '
+        '$(l)Cistern$(), and build the bucket chain down into it: the cistern is its bottom section, and the buckets '
+        'dip into its water.',
+        'Or lead an aqueduct line into an $(l)Aqueduct Well$() and build the bucket chain down into that: it scoops up '
+        'the water of the line and lifts it into a higher one. Each stage needs its own power.'], []),
+    ('aqueduct', 'aqueduct_well', 'Aqueduct Wells', f'{MOD}:aqueduct_well', None, [
+        'A deep stone channel piece for the bottom of a bucket chain. Run an aqueduct line into one of its open ends; '
+        'while the line is full, the well fills, and a bucket chain standing in it lifts that water on.',
+        'The well never lets the line spill into it, and it holds no water of its own.'], ['aqueduct_well']),
     ('aqueduct', 'aqueducts', 'Aqueducts', 'minecraft:water_bucket', None, [
         'TerraFirmaCraft\'s stone aqueducts carry water along their whole length from a source at one open end, and '
         'pour it out of the other. A working lifter or noria is that source.',
@@ -465,8 +504,9 @@ ENTRIES = [
         'or a barrel. Water near the line keeps farmland moist.',
         'When the machine stops, the line drains.'], []),
     ('aqueduct', 'cisterns', 'Cisterns', f'{MOD}:cistern', None, [
-        'A stone basin that holds 8 buckets. Use it between two lifters, or at the end of a line. Create pipes can draw '
-        'from it, and a comparator reads how full it is.'], ['cistern']),
+        'A stone basin that holds 8 buckets. Lifters and norias pour into it; a bucket chain built down into it lifts '
+        'its water on. A comparator reads how full it is. Create pipes and tanks are Create' + "'" + 's business: the machines pour into a '
+        'Create tank but never take water out of one.'], ['cistern']),
     ('water', 'kinds_of_water', 'Kinds of Water', 'minecraft:water_bucket', None, [
         'River water and flowing water are collected as plain fresh water. Salt water stays salt water, and hot spring '
         'water stays spring water.',

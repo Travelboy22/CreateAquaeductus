@@ -325,10 +325,10 @@ public final class AqPonderScenes {
 		scene.idle(5);
 		BlockPos cistern = f.at(4, 2, 4);
 		BlockPos low = f.at(4, 3, 5);
-		BlockPos high = f.at(4, 4, 1);
-		BlockPos out = f.at(4, 3, 0);
+		BlockPos high = f.at(4, 5, 4);
+		BlockPos out = f.at(4, 4, 3);
 		Selection lowShafts = f.box(5, 3, 5, 8, 3, 5);
-		Selection highShafts = f.box(5, 4, 1, 8, 4, 1);
+		Selection highShafts = f.box(5, 5, 4, 8, 5, 4);
 		scene.world().showSection(f.box(2, 1, 7, 6, 1, 8).substract(f.pos(4, 1, 7)), Direction.UP);
 		scene.idle(10);
 		scene.world().showSection(f.box(4, 1, 6, 4, 2, 7), Direction.DOWN);
@@ -338,7 +338,7 @@ public final class AqPonderScenes {
 		scene.idle(15);
 
 		scene.overlay().showText(80)
-			.text("A Cistern is a stone basin that holds 8 buckets. It sits between two stages of a lift")
+			.text("A Cistern is a stone basin that holds 8 buckets. Lifters and norias pour into it")
 			.pointAt(util.vector().topOf(cistern))
 			.placeNearTarget()
 			.attachKeyFrame();
@@ -350,27 +350,33 @@ public final class AqPonderScenes {
 		working(scene, low);
 		fillCistern(scene, util.select().position(cistern), 4000);
 		scene.overlay().showText(70)
-			.text("The first screw lifts water from the pond and pours it into the cistern")
+			.text("The screw lifts water from the pond and pours it down its chute into the cistern")
 			.pointAt(util.vector().centerOf(f.at(4, 2, 6)))
 			.placeNearTarget();
 		scene.idle(80);
 
-		scene.world().showSection(f.box(4, 2, 3, 4, 3, 2), Direction.DOWN);
-		scene.idle(10);
-		scene.world().showSection(util.select().position(high), Direction.DOWN);
-		outlet(scene, out, f.dir(Direction.NORTH));
-		scene.world().showSection(f.box(4, 1, 0, 4, 3, 0), Direction.DOWN);
-		scene.idle(15);
-		scene.overlay().showOutlineWithText(f.pos(4, 2, 3), 80)
-			.text("Need more height? Stand the next lifter's bottom section beside the cistern. It draws from the cistern instead of a river")
-			.pointAt(util.vector().centerOf(f.at(4, 2, 3)))
+		scene.overlay().showText(80)
+			.text("Screws and chain pumps only take water from the world, never from a tank. For the next stage, use a bucket chain")
+			.pointAt(util.vector().topOf(cistern))
 			.placeNearTarget()
 			.attachKeyFrame();
 		scene.idle(90);
 
+		scene.world().showSection(f.box(4, 3, 4, 4, 4, 4), Direction.DOWN);
+		scene.idle(10);
+		scene.world().showSection(util.select().position(high), Direction.DOWN);
+		outlet(scene, out, f.dir(Direction.NORTH));
+		scene.world().showSection(f.box(4, 1, 3, 4, 4, 3), Direction.DOWN);
+		scene.idle(15);
+		scene.overlay().showOutlineWithText(util.select().position(cistern), 80)
+			.text("Build the bucket chain down into the cistern: the cistern is its bottom section, and the buckets dip into its water")
+			.pointAt(util.vector().centerOf(cistern))
+			.placeNearTarget();
+		scene.idle(90);
+
 		scene.world().showSection(highShafts, f.dir(Direction.WEST));
 		scene.idle(10);
-		scene.world().setKineticSpeed(highShafts.copy().add(util.select().position(high)), RPM);
+		scene.world().setKineticSpeed(highShafts.copy().add(util.select().position(high)), -RPM * f.chainLift());
 		working(scene, high);
 		fill(scene, util, out, f.dir(Direction.SOUTH));
 		scene.overlay().showText(70)
@@ -384,10 +390,69 @@ public final class AqPonderScenes {
 		scene.world().modifyBlock(f.at(3, 2, 4), s -> s.setValue(BlockStateProperties.POWERED, true), false);
 		scene.world().modifyBlock(f.at(2, 2, 4), s -> s.setValue(BlockStateProperties.LIT, true), false);
 		scene.overlay().showText(70)
-			.text("A comparator reads how full the cistern is, and Create pipes can draw from it")
+			.text("A comparator reads how full the cistern is")
 			.pointAt(util.vector().topOf(f.at(3, 2, 4)))
 			.placeNearTarget();
 		scene.idle(80);
+		scene.markAsFinished();
+	}
+
+	public static void aqueductWell(SceneBuilder builder, SceneBuildingUtil util) {
+		CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+		scene.title("aqueduct_well", "Aqueduct Wells");
+		scene.configureBasePlate(0, 0, 7);
+		scene.scaleSceneView(0.85f);
+		scene.showBasePlate();
+		scene.idle(5);
+		BlockPos well = util.grid().at(3, 1, 3);
+		BlockPos head = util.grid().at(3, 4, 3);
+		BlockPos out = util.grid().at(3, 3, 2);
+		scene.world().showSection(util.select().position(well), Direction.DOWN);
+		scene.idle(15);
+		scene.overlay().showText(80)
+			.text("An Aqueduct Well is the bottom of a bucket chain that stands in an aqueduct line")
+			.pointAt(util.vector().centerOf(well))
+			.placeNearTarget()
+			.attachKeyFrame();
+		scene.idle(90);
+
+		// with TerraFirmaCraft: a full aqueduct line running into the well's west end
+		if (tfc()) {
+			Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("tfc", "rock/aqueduct/granite"));
+			for (int x = 0; x < 3; x++) {
+				BlockPos p = util.grid().at(x, 1, 3);
+				BlockState s = block.defaultBlockState().setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(Direction.EAST), true)
+					.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(Direction.WEST), true);
+				scene.world().setBlock(p, AqAqueducts.filled(s, "water", Direction.WEST), false);
+				scene.world().showSection(util.select().position(p), Direction.DOWN);
+			}
+		}
+		scene.world().modifyBlock(well, s -> s.setValue(dev.travelboy.createaquaeductus.aqueduct.AqueductWellBlock.FED, true), false);
+		scene.idle(15);
+		scene.overlay().showText(80)
+			.text("Run a TerraFirmaCraft aqueduct into one of its open ends. While the line is full, the well fills, and it never lets the line spill")
+			.pointAt(util.vector().topOf(well))
+			.placeNearTarget();
+		scene.idle(90);
+
+		scene.world().showSection(util.select().fromTo(3, 2, 3, 3, 3, 3), Direction.DOWN);
+		scene.idle(10);
+		scene.world().showSection(util.select().position(head), Direction.DOWN);
+		outlet(scene, out, Direction.NORTH);
+		scene.world().showSection(util.select().fromTo(3, 1, 2, 3, 3, 2), Direction.DOWN);
+		scene.idle(10);
+		Selection shafts = util.select().fromTo(4, 4, 3, 6, 4, 3);
+		scene.world().showSection(shafts, Direction.WEST);
+		scene.idle(10);
+		scene.world().setKineticSpeed(shafts.copy().add(util.select().position(head)), -RPM);
+		working(scene, head);
+		fill(scene, util, out, Direction.SOUTH);
+		scene.overlay().showText(80)
+			.text("Build a bucket chain down into the well: its buckets scoop up the line's water and lift it into a higher aqueduct")
+			.pointAt(util.vector().centerOf(out))
+			.placeNearTarget()
+			.attachKeyFrame();
+		scene.idle(90);
 		scene.markAsFinished();
 	}
 

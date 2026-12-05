@@ -3,6 +3,7 @@ package dev.travelboy.createaquaeductus.registry;
 import java.util.function.Supplier;
 
 import dev.travelboy.createaquaeductus.CreateAquaeductus;
+import dev.travelboy.createaquaeductus.aqueduct.AqueductWellBlock;
 import dev.travelboy.createaquaeductus.aqueduct.CisternBlock;
 import dev.travelboy.createaquaeductus.lifter.LifterHeadBlock;
 import dev.travelboy.createaquaeductus.lifter.LifterKind;
@@ -54,6 +55,7 @@ public final class AqBlocks {
 			.pushReaction(PushReaction.DESTROY)));
 
 	public static final DeferredBlock<CisternBlock> CISTERN = block("cistern", () -> new CisternBlock(stone()));
+	public static final DeferredBlock<AqueductWellBlock> AQUEDUCT_WELL = block("aqueduct_well", () -> new AqueductWellBlock(stone()));
 
 	private static <B extends Block> DeferredBlock<B> block(String name, Supplier<B> factory) {
 		DeferredBlock<B> b = BLOCKS.register(name, factory);

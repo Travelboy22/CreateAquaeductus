@@ -1,5 +1,6 @@
 {
   "values": [
-    "createaquaeductus:cistern"
+    "createaquaeductus:cistern",
+    "createaquaeductus:aqueduct_well"
   ]
 }

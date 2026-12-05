@@ -28,11 +28,15 @@ public class AqPonderPlugin implements PonderPlugin {
 		h.forComponents(AqBlocks.CHAIN_PUMP, AqBlocks.CHAIN_PUMP_SEGMENT)
 			.addStoryBoard("chain_pump", AqPonderScenes::chainPump, TAG, AllCreatePonderTags.KINETIC_APPLIANCES, AllCreatePonderTags.FLUIDS);
 		h.forComponents(AqBlocks.BUCKET_CHAIN, AqBlocks.BUCKET_CHAIN_SEGMENT)
-			.addStoryBoard("bucket_chain", AqPonderScenes::bucketChain, TAG, AllCreatePonderTags.KINETIC_APPLIANCES, AllCreatePonderTags.FLUIDS);
+			.addStoryBoard("bucket_chain", AqPonderScenes::bucketChain, TAG, AllCreatePonderTags.KINETIC_APPLIANCES, AllCreatePonderTags.FLUIDS)
+			.addStoryBoard("cistern", AqPonderScenes::cistern, TAG)
+			.addStoryBoard("aqueduct_well", AqPonderScenes::aqueductWell, TAG);
 		h.forComponents(AqBlocks.NORIA)
 			.addStoryBoard("noria", AqPonderScenes::noria, TAG, AllCreatePonderTags.FLUIDS);
 		h.forComponents(AqBlocks.CISTERN)
 			.addStoryBoard("cistern", AqPonderScenes::cistern, TAG, AllCreatePonderTags.FLUIDS);
+		h.forComponents(AqBlocks.AQUEDUCT_WELL)
+			.addStoryBoard("aqueduct_well", AqPonderScenes::aqueductWell, TAG, AllCreatePonderTags.FLUIDS);
 	}
 
 	@Override
@@ -45,7 +49,7 @@ public class AqPonderPlugin implements PonderPlugin {
 			.register();
 		var tag = helper.addToTag(TAG);
 		for (DeferredHolder<?, ?> b : new DeferredHolder<?, ?>[] { AqBlocks.ARCHIMEDES_SCREW, AqBlocks.CHAIN_PUMP, AqBlocks.BUCKET_CHAIN,
-				AqBlocks.NORIA, AqBlocks.CISTERN })
+				AqBlocks.NORIA, AqBlocks.CISTERN, AqBlocks.AQUEDUCT_WELL })
 			tag.add(b.getId());
 	}
 }

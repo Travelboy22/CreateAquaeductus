@@ -273,7 +273,10 @@ public class AqueductusGameTests {
 		});
 	}
 
-	/** Two stages: the first screw fills a cistern, the second screw draws from that cistern and lifts higher. */
+	/**
+	 * Two stages: a screw pours into a cistern, and a bucket chain built down into that cistern (the cistern is its bottom
+	 * section) lifts the water higher.
+	 */
 	@GameTest(template = "empty24", timeoutTicks = 600)
 	public static void twoStagesThroughACistern(GameTestHelper h) {
 		clear(h);
@@ -284,15 +287,73 @@ public class AqueductusGameTests {
 		motor(h, new BlockPos(6, 5, 11), Direction.WEST);
 		BlockPos cistern = new BlockPos(5, 4, 10);
 		h.setBlock(cistern, AqBlocks.CISTERN.get());
-		// stage 2: a bucket chain standing beside the cistern; its bottom section draws from it
-		BlockPos head2 = new BlockPos(4, 10, 10);
-		BlockPos bottom2 = lifter(h, LifterKind.BUCKET_CHAIN, head2, Direction.NORTH, 6);
-		h.assertTrue(bottom2.equals(new BlockPos(4, 4, 10)), "stage 2 bottom " + bottom2);
-		// turning so its buckets rise at the back and tip forward
-		motor(h, new BlockPos(5, 10, 10), Direction.WEST);
-		BlockPos top = new BlockPos(4, 9, 9);
+		// stage 2: a bucket chain from (5,10,10) down to the cistern
+		BlockPos head2 = new BlockPos(5, 10, 10);
+		lifter(h, LifterKind.BUCKET_CHAIN, head2, Direction.NORTH, 5);
+		motor(h, new BlockPos(6, 10, 10), Direction.WEST);
+		BlockPos top = new BlockPos(5, 9, 9);
 		h.setBlock(top, AqBlocks.CISTERN.get());
-		h.succeedWhen(() -> h.assertTrue(water(h, top) >= 1000, "top cistern (9 above the pool) holds " + water(h, top)));
+		h.succeedWhen(() -> {
+			LifterHeadBlockEntity be = head(h, head2);
+			h.assertTrue(be.lift() == 6, "the bucket chain should reach down into the cistern, lift " + be.lift());
+			h.assertTrue(water(h, top) >= 1000, "top cistern holds " + water(h, top));
+		});
+	}
+
+	/** Screws and chain pumps never draw from a tank, even a full one right beside their bottom end. */
+	@GameTest(template = "empty24", timeoutTicks = 200)
+	public static void screwIgnoresTanks(GameTestHelper h) {
+		clear(h);
+		BlockPos head = new BlockPos(5, 5, 5);
+		BlockPos bottom = lifter(h, LifterKind.ARCHIMEDES_SCREW, head, Direction.NORTH, 3);
+		motor(h, new BlockPos(6, 5, 5), Direction.WEST);
+		BlockPos side = bottom.east();
+		h.setBlock(side, AqBlocks.CISTERN.get());
+		((CisternBlockEntity) h.getBlockEntity(side)).tank().fill(new FluidStack(Fluids.WATER, 8000), IFluidHandler.FluidAction.EXECUTE);
+		h.runAtTickTime(100, () -> {
+			h.assertTrue(head(h, head).status() == LifterHeadBlockEntity.Status.NO_WATER, "status " + head(h, head).status());
+			h.assertTrue(water(h, side) == 8000, "the screw drew from the cistern");
+			h.succeed();
+		});
+	}
+
+	/** With TerraFirmaCraft: a screw fills an aqueduct line, the line runs into a well, and a bucket chain in the well lifts it on. */
+	@GameTest(template = "empty24", timeoutTicks = 600)
+	public static void bucketChainLiftsFromAnAqueductWell(GameTestHelper h) {
+		Block aqueduct = tfcAqueduct();
+		if (aqueduct == null) {
+			h.succeed();
+			return;
+		}
+		clear(h);
+		pool(h, 3, 10, 7, 14);
+		BlockPos screw = new BlockPos(5, 7, 5);
+		lifter(h, LifterKind.ARCHIMEDES_SCREW, screw, Direction.NORTH, 5);
+		motor(h, new BlockPos(6, 7, 5), Direction.WEST);
+		// the line from in front of the screw, one down, north to a well
+		aqueducts(h, aqueduct, new BlockPos(5, 6, 4), new BlockPos(5, 6, 3));
+		BlockPos well = new BlockPos(5, 6, 2);
+		h.setBlock(well, AqBlocks.AQUEDUCT_WELL.get().defaultBlockState().setValue(
+			dev.travelboy.createaquaeductus.aqueduct.AqueductWellBlock.AXIS, Direction.Axis.Z));
+		aqueducts(h, aqueduct, new BlockPos(5, 6, 4), new BlockPos(5, 6, 3));
+		// a bucket chain facing west from (5,10,2) down into the well, pouring into a cistern at (4,9,2)
+		BlockPos head = new BlockPos(5, 10, 2);
+		lifter(h, LifterKind.BUCKET_CHAIN, head, Direction.WEST, 3);
+		motor(h, new BlockPos(5, 10, 3), Direction.NORTH);
+		BlockPos top = new BlockPos(4, 9, 2);
+		h.setBlock(top, AqBlocks.CISTERN.get());
+		h.runAtTickTime(80, () -> {
+			// whichever way that motor turns it, make it the lifting way
+			if (head(h, head).status() == LifterHeadBlockEntity.Status.BACKWARDS) {
+				h.setBlock(new BlockPos(5, 10, 3), Blocks.AIR);
+				motor(h, new BlockPos(5, 10, 1), Direction.SOUTH);
+			}
+		});
+		h.succeedWhen(() -> {
+			h.assertTrue(h.getBlockState(well).getValue(dev.travelboy.createaquaeductus.aqueduct.AqueductWellBlock.FED), "the well is not fed");
+			h.assertTrue(head(h, head).lift() == 4, "lift " + head(h, head).lift());
+			h.assertTrue(water(h, top) >= 500, "cistern above holds " + water(h, top));
+		});
 	}
 
 	// ------------------------------------------------------------------ noria

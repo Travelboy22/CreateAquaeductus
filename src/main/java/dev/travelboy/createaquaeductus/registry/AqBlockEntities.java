@@ -3,6 +3,7 @@ package dev.travelboy.createaquaeductus.registry;
 import java.util.function.Supplier;
 
 import dev.travelboy.createaquaeductus.CreateAquaeductus;
+import dev.travelboy.createaquaeductus.aqueduct.AqueductWellBlockEntity;
 import dev.travelboy.createaquaeductus.aqueduct.CisternBlockEntity;
 import dev.travelboy.createaquaeductus.lifter.LifterHeadBlockEntity;
 import dev.travelboy.createaquaeductus.noria.NoriaBlockEntity;
@@ -23,6 +24,8 @@ public final class AqBlockEntities {
 			AqBlocks.ARCHIMEDES_SCREW.get(), AqBlocks.CHAIN_PUMP.get(), AqBlocks.BUCKET_CHAIN.get()).build(null));
 	public static final Supplier<BlockEntityType<CisternBlockEntity>> CISTERN = TYPES.register("cistern",
 		() -> BlockEntityType.Builder.of(CisternBlockEntity::new, AqBlocks.CISTERN.get()).build(null));
+	public static final Supplier<BlockEntityType<AqueductWellBlockEntity>> AQUEDUCT_WELL = TYPES.register("aqueduct_well",
+		() -> BlockEntityType.Builder.of(AqueductWellBlockEntity::new, AqBlocks.AQUEDUCT_WELL.get()).build(null));
 	public static final Supplier<BlockEntityType<NoriaBlockEntity>> NORIA = TYPES.register("noria",
 		() -> BlockEntityType.Builder.of(NoriaBlockEntity::new, AqBlocks.NORIA.get()).build(null));
 

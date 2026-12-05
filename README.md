@@ -24,10 +24,13 @@ adds the next section at the bottom end, in the right diagonal spot. Sneak to pl
 | **Bucket Chain** (Roman bucket chain / sakia) | straight down a shaft | up to 16 | 0.5 mB/t per RPM | 1.5 su/RPM per block lifted | shafts at the sides of the head |
 | **Noria** | 7-block wheel with slanted bamboo tubes | 5 | 10 mB/t | none: the river turns it | river current |
 
-- **Intake.** A lifter's bottom section draws water from a tank next to it (a cistern, a barrel), or
-  from water around and below it. It needs at least 2 water blocks there. World water is **not** used up, so a river
-  or a pond keeps working forever. Packs can turn that off (`drain_world_water`).
-- **Stages.** Need more height? Pour the first lifter into a cistern and stand the next lifter's bottom section beside it.
+- **Intake.** A screw or chain pump takes water only from the world: at least 2 water blocks around and below its
+  bottom section. World water is **not** used up, so a river or a pond keeps working forever (packs can turn that off
+  with `drain_world_water`). They never draw from a tank.
+- **Stages.** Need more height? The bucket chain takes the next stage: build it down into a **cistern** that the first
+  lifter pours into (the cistern is its bottom section and the buckets dip into it), or into an **aqueduct well** that
+  a TFC aqueduct line runs into. Create fluid tanks are left to Create: the machines pour into them but never take
+  water out of them.
 - **Water types.** Fresh water, TFC river water and flowing water are all collected as plain water. Salt water stays
   salt water, and spring water stays spring water. Cisterns and lifters hold one fluid at a time and never mix them.
 - **Noria.** Put the hub 3 blocks above **moving** water: a TFC river, or flowing water. The current pushes the bottom
@@ -52,8 +55,11 @@ adds the next section at the bottom end, in the right diagonal spot. Sneak to pl
   beside a noria one block below the top of the wheel (under its funnel), and lead the line away. While the machine runs it is the water source at the line's open end: the whole line stays full,
   its far end spills water (into a pond, a ditch, a field), and water near it keeps farmland moist. When the machine
   stops, the line drains. Aqueducts are found by their block class, so there is no code dependency on TFC.
-- **Cistern** (*castellum*): an 8-bucket stone basin between stages and at the end of a line. Comparators read how
-  full it is. Buckets and Create pipes work on it.
+- **Cistern** (*castellum*): an 8-bucket stone basin. Lifters and norias pour into it, and a bucket chain built down
+  into it lifts its water on. Comparators read how full it is. Buckets and Create pipes work on it.
+- **Aqueduct Well**: a deep stone channel piece for the bottom of a bucket chain. A TFC aqueduct line runs into one of
+  its open ends; while the line is full the well fills (it never lets the line spill into it), and the bucket chain
+  standing in it lifts that water into a higher aqueduct.
 - Without TFC: pour into a cistern, a Create fluid tank or Create pipes.
 
 ## The guide book: *De Aquaeductu*

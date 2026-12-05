@@ -90,7 +90,10 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 		// world up, seen from the turning wheel
 		double wr = Math.toRadians(wheel);
 		Vector3f up = new Vector3f((float) Math.sin(wr), (float) Math.cos(wr), 0);
-		float pr = r + 0.12f, pz = lean * 0.12f;
+		// the tubes are lashed to the outside of the rim on the outlet's side, so their mouths reach out over the funnel
+		float pr = r + 0.06f, pz = lean * 0.5f;
+		java.util.List<float[]> gushes = new java.util.ArrayList<>();
+		float cw = (float) Math.cos(wr), sw = (float) Math.sin(wr);
 		for (int i = 0; i < POTS; i++) {
 			float at = i * 360f / POTS + 7.5f;
 			double ar = Math.toRadians(at);
@@ -112,14 +115,13 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 			if (water != null && travelled > 15f && travelled < 168f && upright > 0.15f)
 				Draw.surface(ms, water, still, -0.11f, -0.11f, 0.11f, 0.11f, 0.2f + 0.15f * Math.min(1, upright), tint, light);
 			ms.popPose();
-			// Just past the top it dumps all at once: a thick gush from its mouth, straight down into the funnel.
-			if (water != null && travelled > 160f && travelled < 196f) {
+			// At the top it dumps all at once, but only once its mouth is over the funnel: a thick gush straight down into it.
+			if (water != null && side != 0 && travelled > 150f && travelled < 205f) {
 				float mx = radial.x * pr + mouth.x * TUBE_LEN, my = radial.y * pr + mouth.y * TUBE_LEN, mz = pz + mouth.z * TUBE_LEN;
-				ms.pushPose();
-				ms.translate(mx, my, mz);
-				ms.mulPose(new Quaternionf().rotationTo(0, 1, 0, -up.x, -up.y, -up.z));
-				Draw.box(ms, water, falling, -0.08f, 0, -0.08f, 0.08f, 0.6f, 0.08f, tint, light);
-				ms.popPose();
+				// the mouth seen from outside the wheel (not turning)
+				float wx = mx * cw - my * sw, wy = mx * sw + my * cw;
+				if (Math.abs(wx) < FUNNEL_TOP_HALF - 0.08f && wy > FUNNEL_TOP && Math.abs(mz - side * FUNNEL_Z) < FUNNEL_TOP_HALF - 0.05f)
+					gushes.add(new float[] { wx, wy, mz });
 			}
 			// fresh out of the river, the lower tubes still run with water
 			if (water != null && travelled > 5f && travelled < 60f) {
@@ -131,7 +133,13 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 			}
 		}
 		ms.popPose();
+		for (float[] g : gushes)
+			Draw.box(ms, water, falling, g[0] - 0.08f, FUNNEL_WATER, g[2] - 0.08f, g[0] + 0.08f, g[1], g[2] + 0.08f, tint, light);
 	}
+
+	/** The funnel, in the wheel's frame: centred over the outlet block beside the wheel, standing on its top. */
+	private static final float FUNNEL_Z = 1.0f, FUNNEL_BOTTOM = NoriaBlock.OUTLET_HEIGHT + 0.5f, FUNNEL_TOP = FUNNEL_BOTTOM + 0.7f,
+		FUNNEL_TOP_HALF = 0.48f, FUNNEL_WATER = FUNNEL_BOTTOM + 0.45f;
 
 	/**
 	 * A wooden funnel beside the top of the wheel, standing on the aqueduct (or tank) one block below the top: the tubes pour
@@ -139,25 +147,47 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 	 */
 	private static void drawFunnel(PoseStack ms, MultiBufferSource buffers, int light, int side, FluidStack fluid, int tint) {
 		TextureAtlasSprite plank = Draw.sprite("minecraft:block/spruce_planks");
+		TextureAtlasSprite post = Draw.sprite("minecraft:block/stripped_spruce_log");
+		TextureAtlasSprite iron = Draw.sprite("minecraft:block/iron_block");
 		VertexConsumer vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
-		PoseStack.Pose p;
-		float cz = side * 0.75f, bottom = NoriaBlock.OUTLET_HEIGHT + 0.45f, top = NoriaBlock.RADIUS + 0.2f;
-		float wb = 0.13f, wt = 0.46f;
 		ms.pushPose();
-		ms.translate(0, 0, cz);
-		p = ms.last();
-		// four sloping boards, wide at the top, narrow at the bottom (drawn from both sides)
-		Draw.both(p, vc, plank, -wb, bottom, -wb, wb, bottom, -wb, wt, top, -wt, -wt, top, -wt, 0, 0.6f, -1, 1, 0.8f, WHITE, light);
-		Draw.both(p, vc, plank, wb, bottom, wb, -wb, bottom, wb, -wt, top, wt, wt, top, wt, 0, 0.6f, 1, 1, 0.8f, WHITE, light);
-		Draw.both(p, vc, plank, -wb, bottom, wb, -wb, bottom, -wb, -wt, top, -wt, -wt, top, wt, -1, 0.6f, 0, 1, 0.8f, WHITE, light);
-		Draw.both(p, vc, plank, wb, bottom, -wb, wb, bottom, wb, wt, top, wt, wt, top, -wt, 1, 0.6f, 0, 1, 0.8f, WHITE, light);
-		// a short spout at the bottom, into the aqueduct
-		Draw.vessel(ms, vc, plank, -wb, bottom - 0.12f, -wb, wb, bottom, wb, false, WHITE, light);
+		ms.translate(0, 0, side * FUNNEL_Z);
+		// A square hopper of thick boards in five courses, each wider than the one below, so it has real walls. It stands
+		// on four posts set on the corners of the aqueduct below, and its spout runs down into the aqueduct's channel.
+		int courses = 5;
+		float h = (FUNNEL_TOP - FUNNEL_BOTTOM) / courses, t = 0.07f;
+		for (int c = 0; c < courses; c++) {
+			float y0 = FUNNEL_BOTTOM + c * h, y1 = y0 + h;
+			float half = 0.16f + (FUNNEL_TOP_HALF - 0.16f) * (c + 1) / courses;
+			Draw.box(ms, vc, plank, -half, y0, -half, half, y1, -half + t, WHITE, light);
+			Draw.box(ms, vc, plank, -half, y0, half - t, half, y1, half, WHITE, light);
+			Draw.box(ms, vc, plank, -half, y0, -half + t, -half + t, y1, half - t, WHITE, light);
+			Draw.box(ms, vc, plank, half - t, y0, -half + t, half, y1, half - t, WHITE, light);
+			// the floor of each course, a ledge stepping in to the next one down
+			float inner = 0.16f + (FUNNEL_TOP_HALF - 0.16f) * c / courses;
+			if (c > 0)
+				for (int k = 0; k < 4; k++) {
+					ms.pushPose();
+					ms.mulPose(Axis.YP.rotationDegrees(k * 90));
+					Draw.box(ms, vc, plank, -half + t, y0, -half + t, half - t, y0 + 0.03f, -inner + t, WHITE, light);
+					ms.popPose();
+				}
+		}
+		// an iron band round the top
+		Draw.vessel(ms, vc, iron, -FUNNEL_TOP_HALF - 0.01f, FUNNEL_TOP - 0.06f, -FUNNEL_TOP_HALF - 0.01f, FUNNEL_TOP_HALF + 0.01f,
+			FUNNEL_TOP - 0.02f, FUNNEL_TOP_HALF + 0.01f, false, 0xFF8A8A90, light);
+		// the spout: a short square pipe into the aqueduct's channel
+		Draw.vessel(ms, vc, plank, -0.16f, FUNNEL_BOTTOM - 0.2f, -0.16f, 0.16f, FUNNEL_BOTTOM, 0.16f, false, WHITE, light);
+		// four posts from the top course down to the corners of the aqueduct (its corner pillars come up to its top)
+		float pc = FUNNEL_TOP_HALF - 0.04f;
+		for (float x : new float[] { -pc, pc })
+			for (float z : new float[] { -pc, pc })
+				Draw.box(ms, vc, post, x - 0.05f, FUNNEL_BOTTOM, z - 0.05f, x + 0.05f, FUNNEL_TOP - 0.02f, z + 0.05f, WHITE, light);
 		if (!fluid.isEmpty()) {
 			VertexConsumer water = buffers.getBuffer(Sheets.translucentCullBlockSheet());
-			float level = bottom + (top - bottom) * 0.55f, wl = wb + (wt - wb) * 0.55f;
-			Draw.surface(ms, water, Draw.still(fluid), -wl + 0.02f, -wl + 0.02f, wl - 0.02f, wl - 0.02f, level, tint, light);
-			Draw.box(ms, water, Draw.flowing(fluid), -0.09f, bottom - 0.3f, -0.09f, 0.09f, level, 0.09f, tint, light);
+			float wl = 0.16f + (FUNNEL_TOP_HALF - 0.16f) * (FUNNEL_WATER - FUNNEL_BOTTOM) / (FUNNEL_TOP - FUNNEL_BOTTOM) - t;
+			Draw.surface(ms, water, Draw.still(fluid), -wl, -wl, wl, wl, FUNNEL_WATER, tint, light);
+			Draw.box(ms, water, Draw.flowing(fluid), -0.1f, FUNNEL_BOTTOM - 0.35f, -0.1f, 0.1f, FUNNEL_WATER, 0.1f, tint, light);
 		}
 		ms.popPose();
 	}

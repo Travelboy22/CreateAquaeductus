@@ -36,5 +36,6 @@ public final class AqClient {
 		event.registerBlockEntityRenderer(AqBlockEntities.LIFTER_HEAD.get(), LifterRenderer::new);
 		event.registerBlockEntityRenderer(AqBlockEntities.NORIA.get(), NoriaRenderer::new);
 		event.registerBlockEntityRenderer(AqBlockEntities.CISTERN.get(), FluidBlockRenderers.Cistern::new);
+		event.registerBlockEntityRenderer(AqBlockEntities.AQUEDUCT_WELL.get(), FluidBlockRenderers.Well::new);
 	}
 }

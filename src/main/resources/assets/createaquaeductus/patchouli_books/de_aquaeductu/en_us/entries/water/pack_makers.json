@@ -2,7 +2,7 @@
   "name": "For Pack Makers",
   "icon": "minecraft:writable_book",
   "category": "createaquaeductus:water",
-  "sortnum": 11,
+  "sortnum": 12,
   "pages": [
     {
       "type": "patchouli:text",

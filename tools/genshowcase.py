@@ -15,7 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from genponder import (MOD, BRICKS, CISTERN, SAND, WATER, Build, Byte, List, state, shaft)  # noqa: E402
 
-W, H, D = 76, 10, 24
+W, H, D = 84, 11, 24
 b = Build((W, H, D), plate='dirt')
 
 GRASS = state('grass_block')
@@ -122,25 +122,45 @@ aqueduct_line(ox, [(4, 5, z) for z in range(11, 7, -1)], 'north')
 basin(ox, 3, 5, 6, 7)
 sign(ox + 7, 3, 'Bucket Chain', 'Buckets tip over', 'onto the chute,', 'into an aqueduct')
 
-# ---------------------------------------------------------------- D: two screws in stages, a cistern between them
+# ---------------------------------------------------------------- D: screw into a cistern, a bucket chain on from it
 ox = 42
-lifter(ox, 'archimedes_screw', (4, 3, 13), 2)          # first stage, bottom end at (4, 1, 15)
+lifter(ox, 'archimedes_screw', (4, 3, 13), 2)          # bottom end at (4, 1, 15)
 pond(ox, 2, 6, 15, 17)
-b.set(at(ox, (4, 2, 12)), CISTERN)                       # under the first screw's chute
-lifter(ox, 'archimedes_screw', (4, 4, 9), 2)           # second stage: its bottom end (4, 2, 11) stands beside the cistern
+b.set(at(ox, (4, 2, 12)), CISTERN)                       # under the screw's chute; also the bucket chain's bottom section
+lifter(ox, 'bucket_chain', (4, 6, 12), 3)              # (4, 5..3, 12), then the cistern
 for x in range(5, 8):
     b.set(at(ox, (x, 3, 13)), shaft('x'))
-    b.set(at(ox, (x, 4, 9)), shaft('x'))
+    b.set(at(ox, (x, 6, 12)), shaft('x'))
 motor(ox, (8, 3, 13), 'west')
 pillar(ox, 8, 13, 2)
-motor(ox, (8, 4, 9), 'west')
-pillar(ox, 8, 9, 3)
-aqueduct_line(ox, [(4, 3, z) for z in range(8, 5, -1)], 'north')
-basin(ox, 3, 5, 4, 5)
+motor(ox, (8, 6, 12), 'west')
+pillar(ox, 8, 12, 5)
+aqueduct_line(ox, [(4, 5, z) for z in range(11, 7, -1)], 'north')
+basin(ox, 3, 5, 6, 7)
 # a comparator reading how full the cistern is
 b.set(at(ox, (3, 2, 12)), state('comparator', facing='east', mode='compare', powered=False))
 b.set(at(ox, (2, 2, 12)), state('redstone_lamp', lit=False))
-sign(ox + 7, 3, 'Cistern', 'Two screws in', 'stages; a lamp', 'shows the level')
+sign(ox + 7, 3, 'Cistern', 'A bucket chain', 'stands in it and', 'lifts it higher')
+
+# ---------------------------------------------------------------- F: screw into an aqueduct, a well, a bucket chain on
+ox = 68
+lifter(ox, 'archimedes_screw', (4, 5, 10), 4)          # bottom end at (4, 1, 14)
+pond(ox, 2, 6, 13, 16)
+for x in range(5, 8):
+    b.set(at(ox, (x, 5, 10)), shaft('x'))
+motor(ox, (8, 5, 10), 'west')
+pillar(ox, 8, 10, 4)
+aqueduct_line(ox, [(4, 4, 9), (4, 4, 8)], 'north')
+b.set(at(ox, (4, 4, 7)), state(f'{MOD}:aqueduct_well', axis='z', fed=False))
+pillar(ox, 4, 7, 3)
+b.set(at(ox, (4, 8, 7)), state(f'{MOD}:bucket_chain', facing='east'))
+for y in (5, 6, 7):
+    b.set(at(ox, (4, y, 7)), state(f'{MOD}:bucket_chain_segment', facing='east'))
+b.set(at(ox, (4, 8, 8)), shaft('z'))                     # (this side turns it so the buckets rise at the back)
+motor(ox, (4, 8, 9), 'north')
+aqueduct_line(ox, [(x, 7, 7) for x in range(5, 8)], 'east')
+basin(ox, 8, 10, 6, 8)
+sign(ox + 1, 3, 'Aqueduct Well', 'A line runs in;', 'a bucket chain', 'lifts it higher')
 
 # ---------------------------------------------------------------- E: noria in a stream, into an aqueduct
 ox = 54

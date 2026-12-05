@@ -4,6 +4,8 @@ import java.util.Set;
 
 import org.jetbrains.annotations.Nullable;
 
+import dev.travelboy.createaquaeductus.aqueduct.AqueductWellBlock;
+import dev.travelboy.createaquaeductus.aqueduct.CisternBlock;
 import dev.travelboy.createaquaeductus.data.AqFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,39 +18,51 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /**
- * Where a lifter's bottom end gets its water: first from a tank next to it (cistern, channel, barrel: for stacked stages),
- * otherwise from water in the world around and below it. World water is not used up unless the pack turns that on.
+ * Where a lifter's bottom end gets its water. The screw and the chain pump only ever take water from the world: a river, a
+ * pond, a well, at least {@code min_water_blocks} water blocks around and below their bottom end (not used up unless the
+ * pack turns that on). They never draw from a tank. A bucket chain can also stand with its bottom end in a cistern (its
+ * buckets dip into the cistern's water) or in an aqueduct well (they scoop up the water of the aqueduct running into it),
+ * so it can lift water a second stage higher.
  */
 public final class Intake {
 	private Intake() {}
 
 	/** The result of looking around the bottom end; cached by the machine and refreshed every second. */
-	public record Source(Fluid fluid, int worldBlocks, @Nullable BlockPos tankPos, @Nullable Direction tankSide) {
-		public static final Source NONE = new Source(Fluids.EMPTY, 0, null, null);
+	public record Source(Fluid fluid, int worldBlocks, @Nullable BlockPos tankPos, @Nullable Direction tankSide, boolean aqueduct) {
+		public static final Source NONE = new Source(Fluids.EMPTY, 0, null, null, false);
 
 		public boolean isTank() {
 			return tankPos != null;
 		}
+
+		/** Drawing from a cistern or an aqueduct: the second stage of a lift. */
+		public boolean isStaged() {
+			return tankPos != null || aqueduct;
+		}
 	}
 
 	/**
-	 * Looks for water around {@code bottom}: tanks on its six sides first, then fluid blocks in the 3x2x3 box around and
-	 * below it. Positions in {@code structure} (the machine itself) are skipped.
+	 * Looks for water for a lifter of {@code kind} whose bottom end is {@code bottom}: for a bucket chain, in the cistern or
+	 * aqueduct well it stands in; otherwise among the fluid blocks in the 3x2x3 box around and below it. Positions in
+	 * {@code structure} (the machine itself) are skipped.
 	 */
-	public static Source find(Level level, BlockPos bottom, Set<BlockPos> structure, int minWaterBlocks) {
-		for (Direction dir : Direction.values()) {
-			BlockPos p = bottom.relative(dir);
-			if (structure.contains(p))
-				continue;
-			if (level.getBlockEntity(p) instanceof dev.travelboy.createaquaeductus.lifter.LifterHeadBlockEntity)
-				continue;
-			IFluidHandler h = AqFluids.handler(level, p, dir.getOpposite());
-			if (h == null)
-				continue;
-			for (int t = 0; t < h.getTanks(); t++) {
-				FluidStack in = h.getFluidInTank(t);
-				if (AqFluids.isLiftable(in))
-					return new Source(in.getFluid(), 0, p, dir.getOpposite());
+	public static Source find(Level level, BlockPos bottom, Set<BlockPos> structure, int minWaterBlocks, LifterKind kind) {
+		if (kind == LifterKind.BUCKET_CHAIN) {
+			var state = level.getBlockState(bottom);
+			if (state.getBlock() instanceof CisternBlock) {
+				IFluidHandler h = AqFluids.handler(level, bottom, Direction.UP);
+				if (h != null)
+					for (int t = 0; t < h.getTanks(); t++) {
+						FluidStack in = h.getFluidInTank(t);
+						if (AqFluids.isLiftable(in))
+							return new Source(in.getFluid(), 0, bottom, Direction.UP, false);
+					}
+				return Source.NONE;
+			}
+			if (state.getBlock() instanceof AqueductWellBlock) {
+				Fluid f = AqueductWellBlock.feedingFluid(level, bottom, state);
+				Fluid collected = f == null ? Fluids.EMPTY : AqFluids.collected(f.defaultFluidState());
+				return collected == Fluids.EMPTY ? Source.NONE : new Source(collected, 0, null, null, true);
 			}
 		}
 		Fluid found = Fluids.EMPTY;
@@ -70,8 +84,13 @@ public final class Intake {
 						count++;
 				}
 		if (count >= minWaterBlocks)
-			return new Source(found, count, null, null);
+			return new Source(found, count, null, null, false);
 		return Source.NONE;
+	}
+
+	/** Whether {@code state} can be a bucket chain's bottom end, below its shaft sections: a cistern or an aqueduct well. */
+	public static boolean isSump(net.minecraft.world.level.block.state.BlockState state) {
+		return state.getBlock() instanceof CisternBlock || state.getBlock() instanceof AqueductWellBlock;
 	}
 
 	/** Takes up to {@code amount} mB from the source. For world water nothing is removed (see {@link #removeOneSource}). */

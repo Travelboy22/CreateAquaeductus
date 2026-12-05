@@ -278,19 +278,21 @@ def noria():
 
 
 def cistern():
-    # two screws in stages: the first fills the cistern, the second draws from it and lifts on
+    # A screw lifts water from the pond and pours down its chute into a cistern; a bucket chain built down into the
+    # cistern (it is the chain's bottom section) lifts it a stage higher, pouring down its own chute in front.
     b = Build((9, 7, 9))
-    # the first screw pours down its chute into the cistern in front and below; the second screw's bottom stands beside it
     b.lifter('archimedes_screw', (4, 3, 5), 'north', 2, waterlogged_below=1)
     pool(b, 2, 6, 7, 8)
     b.set((4, 1, 4), BRICKS)
     b.set((4, 2, 4), CISTERN)
-    b.lifter('archimedes_screw', (4, 4, 1), 'north', 2)
-    b.fill((4, 1, 0), (4, 2, 0), BRICKS)
-    b.set((4, 3, 0), CISTERN)
+    b.set((4, 5, 4), state(f'{MOD}:bucket_chain', facing='north'))
+    for y in (3, 4):
+        b.set((4, y, 4), state(f'{MOD}:bucket_chain_segment', facing='north'))
+    b.fill((4, 1, 3), (4, 3, 3), BRICKS)
+    b.set((4, 4, 3), CISTERN)
     for x in range(5, 9):
         b.set((x, 3, 5), shaft('x'))
-        b.set((x, 4, 1), shaft('x'))
+        b.set((x, 5, 4), shaft('x'))
     # a comparator reading how full the cistern is
     b.set((3, 1, 4), BRICKS)
     b.set((3, 2, 4), state('comparator', facing='east', mode='compare', powered=False))
@@ -299,7 +301,21 @@ def cistern():
     b.save('cistern', flip=True)
 
 
+def aqueduct_well():
+    # an aqueduct line (laid by the scene with TerraFirmaCraft) runs into a well; a bucket chain stands in the well
+    b = Build((7, 6, 7))
+    b.set((3, 1, 3), state(f'{MOD}:aqueduct_well', axis='x', fed=False))
+    b.set((3, 4, 3), state(f'{MOD}:bucket_chain', facing='north'))
+    for y in (2, 3):
+        b.set((3, y, 3), state(f'{MOD}:bucket_chain_segment', facing='north'))
+    b.fill((3, 1, 2), (3, 2, 2), BRICKS)
+    b.set((3, 3, 2), CISTERN)
+    for x in range(4, 7):
+        b.set((x, 4, 3), shaft('x'))
+    b.save('aqueduct_well')
+
+
 if __name__ == '__main__':
-    for scene in (archimedes_screw, chain_pump, bucket_chain, noria, cistern):
+    for scene in (archimedes_screw, chain_pump, bucket_chain, noria, cistern, aqueduct_well):
         scene()
     print('ponder structures generated for', MC)
