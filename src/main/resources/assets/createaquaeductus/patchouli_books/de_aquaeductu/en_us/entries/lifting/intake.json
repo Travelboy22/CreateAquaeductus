@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The bottom of a screw or a chain pump must sit in or just above water in the world, with at least 2 water blocks around it: a river, a pond or a well. A river or a pond is never used up. They never take water out of a tank."
+      "text": "The bottom end of a lifter must sit in or just above water in the world, with at least 2 water blocks around it: a river, a pond or a well. A river or a pond is never used up. Screws and chain pumps never take water out of a tank; only a bucket chain can stand in a cistern or an Aqueduct Well (see Lifting in Stages)."
     },
     {
       "type": "patchouli:text",

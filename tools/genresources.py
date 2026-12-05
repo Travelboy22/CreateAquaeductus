@@ -564,10 +564,10 @@ ENTRIES = [
         'funnel stands on an aqueduct or tank beside the wheel, one block below its top (2 blocks above the hub), on '
         'either side along the axle. It lifts water 5 blocks.'], ['noria']),
     ('lifting', 'intake', 'The Intake', 'minecraft:water_bucket', None, [
-        'The bottom of a screw or a chain pump must sit in or just above water in the world, with at least 2 water '
-        'blocks around it: a river, a pond or a well. A river or a pond is never used up. They never take water out of '
-        'a tank.',
-        'Wear Engineer\'s Goggles to see what a machine is doing, and why it stopped.'], []),
+        'The bottom end of a lifter must sit in or just above water in the world, with at least 2 water blocks around '
+        'it: a river, a pond or a well. A river or a pond is never used up. Screws and chain pumps never take water out '
+        'of a tank; only a bucket chain can stand in a cistern or an Aqueduct Well (see Lifting in Stages).',
+        'Wear Engineer' + "'" + 's Goggles to see what a machine is doing, and why it stopped.'], []),
     ('lifting', 'bucket_chain', 'Bucket Chain', f'{MOD}:bucket_chain', f'{MOD}:water_lifted', [
         'A chain of buckets running over a drum, as the Romans used in wells and mines. It lifts straight up, up to 16 '
         'blocks, the highest of all, but it is the slowest.',
@@ -601,9 +601,10 @@ ENTRIES = [
         'water stays spring water.',
         'Each cistern and lifter holds one kind of water at a time, so salt water never spoils a line of fresh water.'], []),
     ('water', 'pack_makers', 'For Pack Makers', 'minecraft:writable_book', f'{MOD}:aqueduct_fed', [
-        'Every number in this book can be changed by datapack or KubeJS: lift heights, flow, stress, and the size of '
-        'cisterns. Recipes use item tags for their ingredients.',
-        'See the mod\'s README for the file names and fields.'], []),
+        'The numbers in this book are the defaults. Lift heights, flow, stress, the size of cisterns and a few rules '
+        'are in the config file createaquaeductus-common.toml, and a datapack can change them for one world.',
+        'Recipes use item tags for their ingredients. With KubeJS, scripts can also change or stop the water a machine '
+        'lifts, and react when a machine starts or stops. See the mod' + "'" + 's README for every option.'], []),
 ]
 
 for n, (cid, name, desc, icon) in enumerate(CATEGORIES):
