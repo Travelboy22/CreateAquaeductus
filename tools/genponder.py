@@ -106,6 +106,7 @@ class Build:
     def __init__(self, size, plate='grass_block'):
         self.size = size
         self.blocks = {}
+        self.nbt = {}  # block entity data by position (signs and such)
         for x in range(size[0]):
             for z in range(size[2]):
                 self.blocks[(x, 0, z)] = state(plate) if plate != 'checker' else state(
@@ -169,7 +170,7 @@ class Build:
                 props[d] = 'true' if c else 'false'
             self.blocks[pos] = (st[0], tuple(sorted(props.items())))
 
-    def save(self, name, flip=False):
+    def save(self, name, flip=False, out=OUT):
         if flip:
             # turn the build half round, so the machine climbs away from Ponder's camera (which looks from the north-east)
             # and the posts and shafts behind it don't hide it. The scene code turns its positions the same way.
@@ -189,7 +190,10 @@ class Build:
                 if st[1]:
                     entry['Properties'] = {k: v for k, v in st[1]}
                 palette.append(entry)
-            blocks.append({'pos': List(3, [Int(c) for c in pos]), 'state': Int(index[st])})
+            entry = {'pos': List(3, [Int(c) for c in pos]), 'state': Int(index[st])}
+            if pos in self.nbt:
+                entry['nbt'] = self.nbt[pos]
+            blocks.append(entry)
         root = {
             'DataVersion': Int(DATA_VERSION),
             'size': List(3, [Int(c) for c in self.size]),
@@ -197,7 +201,7 @@ class Build:
             'blocks': List(10, blocks),
             'entities': List(0, []),
         }
-        write_nbt(os.path.join(OUT, name + '.nbt'), root)
+        write_nbt(os.path.join(out, name + '.nbt'), root)
 
 
 LIFTER_HEADS = ('archimedes_screw', 'chain_pump', 'bucket_chain')
@@ -368,6 +372,7 @@ def aqueduct_arch():
     b.save('aqueduct_arch')
 
 
-for scene in (archimedes_screw, chain_pump, bucket_chain, noria, aqueduct_channel, aqueduct_outlet, cistern, aqueduct_arch):
-    scene()
-print('ponder structures generated for', MC)
+if __name__ == '__main__':
+    for scene in (archimedes_screw, chain_pump, bucket_chain, noria, aqueduct_channel, aqueduct_outlet, cistern, aqueduct_arch):
+        scene()
+    print('ponder structures generated for', MC)
