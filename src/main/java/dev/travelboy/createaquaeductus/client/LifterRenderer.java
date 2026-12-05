@@ -153,12 +153,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 				Draw.scrolledSurface(ms, water, still, -0.43f, 0.43f, z0, z1, -0.24f, offset, tint, lightAlong(be, body, (z0 + z1) / 2, headLight));
 			}
 		}
-		// the trough from the head down to the first section's own trough: the screw's top end lies in it, and the water
-		// spills over its upper end onto the chute in the head
-		// (starting a little below the chute's floor, so their surfaces never meet)
-		Draw.box(ms, vc, blade, -0.4375f, -0.5f, 0.32f, 0.4375f, -0.4375f, 0.75f, WHITE, headLight);
-		for (float x : new float[] { -0.5f, 0.4375f })
-			Draw.box(ms, vc, blade, x, -0.5f, 0.32f, x + 0.0625f, -0.1875f, 0.75f, WHITE, headLight);
+		// (the top of the trough, in the head, is part of the head's block model, shaded like the sections' troughs)
 		ms.mulPose(Axis.ZP.rotationDegrees(spin));
 		// the shaft, lit block by block like everything along the body
 		for (float z0 = BEVEL_R - 0.05f; z0 < length; z0 += SQRT2) {
@@ -465,7 +460,8 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 			if (tipping && uy < 0.05f) {
 				float left = Math.max(0, Math.min(1, (uy + 0.7f) / 0.75f)); // 1 just past level, 0 once it is upside down
 				float c = (float) Math.cos(Math.atan2(uz, uy)), sn = (float) Math.sin(Math.atan2(uz, uy));
-				float lipY = p[0] + 0.12f * c + 0.17f * sn, lipZ = p[1] + 0.12f * sn - 0.17f * c;
+				// from just inside the bucket's rim (local y 0.08, z -0.1: below the rim, inside the forward wall)
+				float lipY = p[0] + 0.08f * c + 0.1f * sn, lipZ = p[1] + 0.08f * sn - 0.1f * c;
 				float landZ = Math.min(lipZ - 0.06f, -0.5f), landY = CHUTE_BUCKET + 0.02f;
 				float w = 0.03f + 0.09f * left, t = 0.015f + 0.025f * left;
 				if (lipY > landY + 0.01f && left > 0.02f) {

@@ -118,6 +118,10 @@ FLOOR_CHUTE = [spout([5, 0, -6], [11, 1, 8], [0, 0, 6, 14]), spout([4, 0, -6], [
                spout([11, 0, -6], [12, 3, 2], [0, 0, 8, 3]),
                # front sills between the posts and the chute walls, touching both but sharing no face with either
                el([3, 0, 1], [4, 2, 3], '#frame'), el([12, 0, 1], [13, 2, 3], '#frame')]
+# The screw's head also holds the top of its trough, on the screw's axis through the middle of the head, from just
+# below the chute down to where the first section's trough begins (0.707 blocks along the axis): the same pieces and
+# shading as the sections', so the two meet without a seam. (Defined with the sections' trough_piece, below.)
+SCREW_HEAD_TROUGH = []
 timber_head('archimedes_screw', FLOOR_CHUTE)
 timber_head('chain_pump', FLOOR_CHUTE)
 # the bucket chain: a chute at mid height in front of the buckets, which tip forward onto it over the drum; it rests on
@@ -153,6 +157,15 @@ def trough_piece(z0, z1):
 
 
 screw = trough_piece(-3.3137, 8) + trough_piece(8, 19.3137)
+# the head's piece: along the same axis, from 0.32 to 0.707 blocks behind the head's middle
+SCREW_HEAD_TROUGH = trough_piece(8 + 0.32 * 16, 8 + 0.70711 * 16)
+_head = json.load(open(os.path.join(A, 'models', 'block', 'archimedes_screw.json')))
+for suffix in ('', '_short'):
+    path = os.path.join(A, 'models', 'block', 'archimedes_screw' + suffix + '.json')
+    m = json.load(open(path))
+    m['textures']['t'] = WOOD
+    m['elements'] += SCREW_HEAD_TROUGH
+    model('archimedes_screw' + suffix, m)
 model('archimedes_screw_segment', {'parent': 'minecraft:block/block', 'textures': {'particle': WOOD, 't': WOOD},
                                    'elements': screw})
 

@@ -142,14 +142,23 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 				if (Math.abs(wx) < inner && wy > FUNNEL_TOP && Math.abs(mz - side * FUNNEL_Z) < inner)
 					gushes.add(new float[] { wx, wy, mz });
 			}
-			// fresh out of the river, the lower tubes still run with water, spilling over the lip of their mouths
-			if (water != null && travelled > 5f && travelled < 60f) {
+			// Fresh out of the river, water spills from the lowest point of each tube's slanted lip: a stream that runs
+			// strong at first, then thins and shortens until it stops.
+			if (water != null && travelled > 5f && travelled < 70f) {
+				float f = 1 - (travelled - 5f) / 65f;
+				Vector3f down = new Vector3f(up).negate();
+				// the lip's lowest point: from the middle of the mouth, out across it the way that points most downwards
+				Vector3f across = new Vector3f(down).sub(new Vector3f(mouth).mul(down.dot(mouth)));
+				if (across.lengthSquared() > 1e-4f)
+					across.normalize().mul(TUBE_HALF - 0.01f);
+				float lx = radial.x * pr + mouth.x * TUBE_LEN + across.x, ly = radial.y * pr + mouth.y * TUBE_LEN + across.y,
+					lz = pz + mouth.z * TUBE_LEN + across.z;
+				float dw = 0.012f + 0.035f * f, len = 0.08f + 0.5f * f;
 				ms.pushPose();
-				ms.translate(radial.x * pr + mouth.x * (TUBE_LEN - 0.02f), radial.y * pr + mouth.y * (TUBE_LEN - 0.02f),
-					pz + mouth.z * (TUBE_LEN - 0.02f));
-				ms.mulPose(new Quaternionf().rotationTo(0, 1, 0, -up.x, -up.y, -up.z));
-				// from the lowest point of the rim downwards
-				Draw.box(ms, water, falling, -0.025f, 0.02f, -0.025f, 0.025f, 0.45f, 0.025f, tint, light);
+				ms.translate(lx, ly, lz);
+				// (local +y up, so the flowing texture runs downwards)
+				ms.mulPose(new Quaternionf().rotationTo(0, 1, 0, up.x, up.y, up.z));
+				Draw.box(ms, water, falling, -dw, -len, -dw, dw, 0, dw, tint, light);
 				ms.popPose();
 			}
 		}
