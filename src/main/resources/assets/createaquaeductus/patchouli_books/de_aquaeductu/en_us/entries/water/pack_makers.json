@@ -6,11 +6,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Every number in this book can be changed by datapack or KubeJS: lift heights, flow, stress, and the size of cisterns. Recipes use item tags for their ingredients."
+      "text": "The numbers in this book are the defaults. Lift heights, flow, stress, the size of cisterns and a few rules are in the config file createaquaeductus-common.toml, and a datapack can change them for one world."
     },
     {
       "type": "patchouli:text",
-      "text": "See the mod's README for the file names and fields."
+      "text": "Recipes use item tags for their ingredients. With KubeJS, scripts can also change or stop the water a machine lifts, and react when a machine starts or stops. See the mod's README for every option."
     }
   ],
   "advancement": "createaquaeductus:aqueduct_fed"
