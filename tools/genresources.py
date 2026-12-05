@@ -67,12 +67,15 @@ def knee(x0, x1, y0, y1, z0, z1, angle):
 
 def short(chute):
     """The same chute stopping at the head's front face (for a head with a bucket chain right in front of it)."""
+    # The floor stops at the face; the walls reach one pixel further, up against the bucket chain's frame, and the water
+    # drops through that gap onto the cistern's rim.
     out = []
     for e in chute:
         e = json.loads(json.dumps(e))
         if e['from'][2] < 0:
-            cut = -e['from'][2]
-            e['from'][2] = 0
+            stop = -1 if e['to'][1] - e['from'][1] > 1 else 0
+            cut = stop - e['from'][2]
+            e['from'][2] = stop
             for f in e['faces'].values():
                 if 'uv' in f:
                     f['uv'] = [f['uv'][0], f['uv'][1], f['uv'][2], max(f['uv'][1] + 1, f['uv'][3] - cut)]

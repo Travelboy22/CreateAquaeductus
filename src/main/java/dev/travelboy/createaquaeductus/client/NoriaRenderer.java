@@ -136,12 +136,14 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 				if (Math.abs(wx) < inner && wy > FUNNEL_TOP && Math.abs(mz - side * FUNNEL_Z) < inner)
 					gushes.add(new float[] { wx, wy, mz });
 			}
-			// fresh out of the river, the lower tubes still run with water
+			// fresh out of the river, the lower tubes still run with water, spilling over the lip of their mouths
 			if (water != null && travelled > 5f && travelled < 60f) {
 				ms.pushPose();
-				ms.translate(radial.x * pr, radial.y * pr, pz);
+				ms.translate(radial.x * pr + mouth.x * (TUBE_LEN - 0.02f), radial.y * pr + mouth.y * (TUBE_LEN - 0.02f),
+					pz + mouth.z * (TUBE_LEN - 0.02f));
 				ms.mulPose(new Quaternionf().rotationTo(0, 1, 0, -up.x, -up.y, -up.z));
-				Draw.box(ms, water, falling, -0.02f, 0.1f, -0.02f, 0.02f, 0.5f, 0.02f, tint, light);
+				// from the lowest point of the rim downwards
+				Draw.box(ms, water, falling, -0.025f, 0.02f, -0.025f, 0.025f, 0.45f, 0.025f, tint, light);
 				ms.popPose();
 			}
 		}

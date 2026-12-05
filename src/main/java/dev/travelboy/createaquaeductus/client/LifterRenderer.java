@@ -456,28 +456,21 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 			boolean tipping = water != null && p[0] > -0.1f && uy < 0.6f && uy > -0.7f && uz < 0;
 			if (water != null && uy > 0.25f)
 				Draw.surface(ms, water, Draw.still(fluid), -0.13f, -0.1f, 0.13f, 0.1f, 0.09f - (tipping ? 0.06f : 0), tint, light);
-			// tipping over the front of the drum: the water runs over its lower lip (local +y at the forward wall, -z here)
-			if (tipping)
-				Draw.flow(ms, water, Draw.flowing(fluid), 0.13f, 0.02f, 0.06f, -0.17f, 0.12f, tint, light);
 			ms.popPose();
-			// and falls in a stream from the lip down onto the chute
+			// A square of water tips out over the lip, drops onto the chute in front, and shrinks into the water running
+			// along it, following how far the bucket has turned over.
 			if (tipping) {
+				float prog = Math.max(0, Math.min(1, (0.6f - uy) / 1.3f));
 				float c = (float) Math.cos(Math.atan2(uz, uy)), sn = (float) Math.sin(Math.atan2(uz, uy));
-				// the lip's position: local (y 0.12, z -0.17) turned by the bucket's angle about x
 				float lipY = p[0] + 0.12f * c + 0.17f * sn, lipZ = p[1] + 0.12f * sn - 0.17f * c;
-				if (lipY > CHUTE_BUCKET + 0.02f) {
-					// One stream of water from the bucket's lip down onto the chute in front: a thick band that starts at the
-					// lip and moves with it, its flowing texture running from the lip downwards.
-					float landZ = Math.min(lipZ - 0.08f, -0.5f), landY = CHUTE_BUCKET + 0.02f;
-					float dy = lipY - landY, dzz = lipZ - landZ;
-					float len = (float) Math.sqrt(dy * dy + dzz * dzz);
-					ms.pushPose();
-					ms.translate(0, landY, landZ);
-					// turn local +y to point from the landing up to the lip
-					ms.mulPose(Axis.XP.rotationDegrees((float) Math.toDegrees(Math.atan2(dzz, dy))));
-					Draw.box(ms, water, Draw.flowing(fluid), -0.1f, 0, -0.035f, 0.1f, len, 0.035f, tint, light);
-					ms.popPose();
-				}
+				float landZ = -0.56f, landY = CHUTE_BUCKET + 0.02f;
+				float drop = Math.min(1, prog / 0.6f), melt = prog < 0.6f ? 1 : 1 - (prog - 0.6f) / 0.4f;
+				float half = 0.085f * melt;
+				float cz = lipZ + (landZ - lipZ) * drop;
+				float bottom = Math.max(landY, lipY + (landY - lipY) * drop - half);
+				if (half > 0.005f)
+					Draw.box(ms, water, Draw.still(fluid), -half * 1.3f, bottom, cz - half, half * 1.3f, bottom + 2 * half * (0.4f + 0.6f * melt), cz + half,
+						tint, light);
 			}
 		}
 		ms.popPose();
@@ -568,11 +561,8 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		ms.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
 		// The water reaches the chute (front = -z) and runs out along it, away from the machine, then over its lip and down.
 		float start = switch (kind) {
-			case ARCHIMEDES_SCREW -> {
-				// from the top pocket of the screw, over the upper end of its trough, down onto the chute
-				Draw.flow(ms, vc, flow, 0.3f, 0.26f, -0.3f, -0.04f, top, tint, light);
-				yield -0.04f;
-			}
+			// the water sheet in the screw's trough ends right at the height of the chute's floor, at z 0.08: carry on from there
+			case ARCHIMEDES_SCREW -> 0.08f;
 			case CHAIN_PUMP -> {
 				// off the top end of the trough, under the chain wheel, down onto the chute
 				Draw.flow(ms, vc, flow, 0.3f, -0.12f, -0.33f, -0.3f, top, tint, light);
@@ -582,9 +572,17 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		};
 		// with a bucket chain right in front the chute stops at the head's face, and the water falls straight from there
 		boolean shortChute = be.getBlockState().getValue(LifterHeadBlock.SHORT_CHUTE);
-		float end = shortChute ? -0.5f : -0.87f;
-		Draw.flow(ms, vc, flow, 0.18f, start, top, end, top - 0.01f, tint, light);
-		Draw.box(ms, vc, flow, -0.16f, -0.66f, end - 0.06f, 0.16f, top, end + 0.02f, tint, light);
+		if (shortChute) {
+			// The chute stops at the head's face, against the frame of the bucket chain standing in the cistern below: the
+			// water drops down the gap there onto the cistern's rim (2 pixels wide), runs over it, and falls inside.
+			Draw.flow(ms, vc, flow, 0.18f, start, top, -0.5f, top - 0.01f, tint, light);
+			Draw.box(ms, vc, flow, -0.16f, -0.49f, -0.56f, 0.16f, top, -0.5f, tint, light);
+			Draw.flow(ms, vc, flow, 0.16f, -0.52f, -0.49f, -0.63f, -0.5f, tint, light);
+			Draw.box(ms, vc, flow, -0.16f, -1.05f, -0.665f, 0.16f, -0.5f, -0.635f, tint, light);
+		} else {
+			Draw.flow(ms, vc, flow, 0.18f, start, top, -0.87f, top - 0.01f, tint, light);
+			Draw.box(ms, vc, flow, -0.16f, -0.66f, -0.93f, 0.16f, top, -0.85f, tint, light);
+		}
 		ms.popPose();
 	}
 

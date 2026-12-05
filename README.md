@@ -37,7 +37,7 @@ adds the next section at the bottom end, in the right diagonal spot. Sneak to pl
   of the wheel downstream, so it turns the way the river runs. The wheel's disc must be free of solid blocks. Its tubes
   fill in the river, climb mouth up and dump sideways at the top into a funnel, which stands on an aqueduct or tank
   beside the wheel one block below its top (2 above the hub), on either side along the axle. Still water doesn't turn
-  it. Its item shows the whole wheel.
+  it. It is placed facing you, like Create's water wheel, and its item shows the whole wheel.
 - **Turning direction.** Every moving part follows the shaft. The screw lifts either way (its flights suit the way it
   turns). The chain pump only lifts when its paddles climb the trough, and the bucket chain only when its buckets rise
   at the back and tip forward; turned the other way their goggles say "turning backwards".

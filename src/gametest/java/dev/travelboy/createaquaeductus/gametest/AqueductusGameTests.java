@@ -484,6 +484,103 @@ public class AqueductusGameTests {
 		});
 	}
 
+	/** A TFC block state by id, with named property values (e.g. "flow" -> "s"); null without TerraFirmaCraft. */
+	static BlockState tfcState(String id, String... props) {
+		Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("tfc", id));
+		if (b == Blocks.AIR)
+			return null;
+		BlockState s = b.defaultBlockState();
+		for (int i = 0; i + 1 < props.length; i += 2)
+			s = withNamed(s, props[i], props[i + 1]);
+		return s;
+	}
+
+	static <T extends Comparable<T>> BlockState withNamed(BlockState s, String prop, String value) {
+		for (var p : s.getProperties())
+			if (p.getName().equals(prop))
+				return setNamed(s, p, value);
+		throw new IllegalArgumentException("no property " + prop + " on " + s);
+	}
+
+	static <T extends Comparable<T>> BlockState setNamed(BlockState s, net.minecraft.world.level.block.state.properties.Property<T> p, String value) {
+		return s.setValue(p, p.getValue(value).orElseThrow());
+	}
+
+	/** With TerraFirmaCraft: a noria in a TFC river (river water with a current) turns and lifts plain fresh water. */
+	@GameTest(template = "empty24", timeoutTicks = 300)
+	public static void noriaTurnsInATfcRiver(GameTestHelper h) {
+		BlockState river = tfcState("fluid/river_water", "flow", "s");
+		if (river == null) {
+			h.succeed();
+			return;
+		}
+		clear(h);
+		for (int z = 0; z <= 10; z++) {
+			h.setBlock(new BlockPos(5, 1, z), Blocks.STONE);
+			h.setBlock(new BlockPos(7, 1, z), Blocks.STONE);
+			h.setBlock(new BlockPos(6, 1, z), river);
+		}
+		BlockPos hub = new BlockPos(6, 4, 5);
+		h.setBlock(hub, AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
+		BlockPos out = new BlockPos(7, 6, 5);
+		h.setBlock(out, AqBlocks.CISTERN.get());
+		h.succeedWhen(() -> {
+			NoriaBlockEntity be = (NoriaBlockEntity) h.getBlockEntity(hub);
+			h.assertTrue(be.status() == NoriaBlockEntity.Status.TURNING, "noria in a TFC river: " + be.status());
+			h.assertTrue(water(h, out) >= 200, "cistern holds " + water(h, out));
+			var held = ((CisternBlockEntity) h.getBlockEntity(out)).tank().getFluid().getFluid();
+			h.assertTrue(held == Fluids.WATER, "river water should arrive as fresh water, got " + held);
+		});
+	}
+
+	/** With TerraFirmaCraft: still salt water (the sea) has no current, so it doesn't turn a noria. */
+	@GameTest(template = "empty24", timeoutTicks = 200)
+	public static void noriaIgnoresStillSaltWater(GameTestHelper h) {
+		BlockState salt = tfcState("fluid/salt_water");
+		if (salt == null) {
+			h.succeed();
+			return;
+		}
+		clear(h);
+		for (int x = 3; x <= 9; x++)
+			for (int z = 3; z <= 9; z++)
+				h.setBlock(new BlockPos(x, 1, z), salt);
+		BlockPos hub = new BlockPos(6, 4, 6);
+		h.setBlock(hub, AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
+		h.setBlock(new BlockPos(7, 6, 6), AqBlocks.CISTERN.get());
+		h.runAtTickTime(100, () -> {
+			NoriaBlockEntity be = (NoriaBlockEntity) h.getBlockEntity(hub);
+			h.assertTrue(be.status() == NoriaBlockEntity.Status.NO_CURRENT, "noria over still salt water: " + be.status());
+			h.succeed();
+		});
+	}
+
+	/** With TerraFirmaCraft: a screw in salt water fills its aqueduct with salt water, not fresh. */
+	@GameTest(template = "empty24", timeoutTicks = 300)
+	public static void screwKeepsSaltWaterSalt(GameTestHelper h) {
+		Block aqueduct = tfcAqueduct();
+		BlockState salt = tfcState("fluid/salt_water");
+		if (aqueduct == null || salt == null) {
+			h.succeed();
+			return;
+		}
+		clear(h);
+		for (int x = 2; x <= 8; x++)
+			for (int z = 9; z <= 15; z++)
+				h.setBlock(new BlockPos(x, 1, z), x == 2 || x == 8 || z == 9 || z == 15 ? Blocks.STONE.defaultBlockState() : salt);
+		BlockPos head = new BlockPos(5, 7, 5);
+		lifter(h, LifterKind.ARCHIMEDES_SCREW, head, Direction.NORTH, 5);
+		motor(h, new BlockPos(6, 7, 5), Direction.WEST);
+		BlockPos a = new BlockPos(5, 6, 4), b = new BlockPos(5, 6, 3);
+		aqueducts(h, aqueduct, a, b);
+		h.succeedWhen(() -> {
+			var fs = h.getLevel().getFluidState(h.absolutePos(a));
+			h.assertTrue(!fs.isEmpty(), "the aqueduct is empty (screw " + head(h, head).status() + ")");
+			String id = BuiltInRegistries.FLUID.getKey(fs.getType()).toString();
+			h.assertTrue(id.equals("tfc:salt_water"), "the aqueduct should carry salt water, carries " + id);
+		});
+	}
+
 	@GameTest(template = "empty24")
 	public static void riverWaterCollectsAsFreshWater(GameTestHelper h) {
 		Fluid river = BuiltInRegistries.FLUID.get(ResourceLocation.fromNamespaceAndPath("tfc", "river_water"));

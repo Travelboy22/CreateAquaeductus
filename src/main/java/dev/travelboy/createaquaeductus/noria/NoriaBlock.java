@@ -59,8 +59,9 @@ public class NoriaBlock extends BaseEntityBlock implements ProperWaterloggedBloc
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-		// the wheel faces the player: the axle runs left-right
-		return withWater(defaultBlockState().setValue(AXIS, ctx.getHorizontalDirection().getClockWise().getAxis()), ctx);
+		// the wheel faces the player, like Create's water wheel: the axle points the way the player looks, so the whole
+		// circle of the wheel is in front of them
+		return withWater(defaultBlockState().setValue(AXIS, ctx.getHorizontalDirection().getAxis()), ctx);
 	}
 
 	@Override
