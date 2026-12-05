@@ -134,7 +134,8 @@ class Build:
         """A head and its body, walked down the way LifterKind.next does."""
         back = OPP[facing]
         self.set(head, state(f'{MOD}:{kind}', facing=facing))
-        pos, upper = head, True
+        # the chain pump's head counts as a lower half, so its first section is one back and one down
+        pos, upper = head, kind != 'chain_pump'
         placed = []
         for _ in range(sections):
             if kind == 'archimedes_screw':
@@ -149,27 +150,6 @@ class Build:
             placed.append(pos)
         return placed
 
-    def channels(self):
-        """Sets every channel's side connections the way ChannelBlock.connects does."""
-        for pos, st in list(self.blocks.items()):
-            if st[0] not in (f'{MOD}:aqueduct_channel', f'{MOD}:aqueduct_outlet'):
-                continue
-            props = dict(st[1])
-            for d in ('north', 'east', 'south', 'west'):
-                n = step(pos, d)
-                nn = self.name(n)
-                c = False
-                if nn in (f'{MOD}:aqueduct_channel', f'{MOD}:aqueduct_outlet'):
-                    c = True
-                elif nn and nn.startswith(f'{MOD}:') and nn.split(':')[1] in LIFTER_HEADS:
-                    c = self.prop(n, 'facing') == OPP[d]
-                elif nn is None and self.name(step(n, 'down')) in (f'{MOD}:aqueduct_channel', f'{MOD}:aqueduct_outlet'):
-                    c = True
-                elif nn in TANKS:
-                    c = True
-                props[d] = 'true' if c else 'false'
-            self.blocks[pos] = (st[0], tuple(sorted(props.items())))
-
     def save(self, name, flip=False, out=OUT):
         if flip:
             # turn the build half round, so the machine climbs away from Ponder's camera (which looks from the north-east)
@@ -180,7 +160,6 @@ class Build:
                 props = tuple((k, OPP[v] if k == 'facing' and v in OPP and v not in ('up', 'down') else v) for k, v in props)
                 turned[(w - 1 - x, y, d - 1 - z)] = (n, props)
             self.blocks = turned
-        self.channels()
         palette, index, blocks = [], {}, []
         for pos in sorted(self.blocks, key=lambda p: (p[1], p[2], p[0])):
             st = self.blocks[pos]
@@ -219,8 +198,6 @@ WATER = state('water', level=0)
 BRICKS = state('stone_bricks')
 GRASS = state('grass_block')
 SAND = state('sand')
-CHANNEL = state(f'{MOD}:aqueduct_channel')
-OUTLET = state(f'{MOD}:aqueduct_outlet')
 CISTERN = state(f'{MOD}:cistern')
 
 
@@ -241,26 +218,29 @@ def pool(b, x0, x1, z0, z1, y=1):
 
 
 # ---------------------------------------------------------------- the scenes
+# Every lifter pours into the block in front of its head. The structures hold a cistern there; with TerraFirmaCraft
+# loaded the scene swaps it for a short line of TFC aqueducts (AqPonderScenes.outlet), which is what you would really use.
 def archimedes_screw():
-    # head at the top facing north (out to the channel); the body runs south and down into the pond
+    # head at the top facing north (out to the cistern); the body runs south and down into the pond; shafts come in from the east
     b = Build((7, 7, 7))
     b.lifter('archimedes_screw', (3, 5, 1), 'north', 4, waterlogged_below=1)
     pool(b, 1, 5, 5, 6)
     b.fill((3, 1, 0), (3, 4, 0), BRICKS)
-    b.set((3, 5, 0), CHANNEL)
-    for z in range(2, 7):
-        b.set((3, 5, z), shaft('z'))
+    b.set((3, 5, 0), CISTERN)
+    for x in range(4, 7):
+        b.set((x, 5, 1), shaft('x'))
     b.save('archimedes_screw', flip=True)
 
 
 def chain_pump():
     b = Build((7, 6, 7))
-    b.lifter('chain_pump', (3, 3, 1), 'north', 5, waterlogged_below=1)
+    # head (3,4,1); sections (3,3,2) upper, (3,3,3), (3,2,4) upper, (3,2,5), (3,1,6) upper in the pond
+    b.lifter('chain_pump', (3, 4, 1), 'north', 5, waterlogged_below=1)
     pool(b, 1, 5, 5, 6)
-    b.fill((3, 1, 0), (3, 2, 0), BRICKS)
-    b.set((3, 3, 0), CHANNEL)
+    b.fill((3, 1, 0), (3, 3, 0), BRICKS)
+    b.set((3, 4, 0), CISTERN)
     for x in range(4, 7):
-        b.set((x, 3, 1), shaft('x'))
+        b.set((x, 4, 1), shaft('x'))
     b.save('chain_pump', flip=True)
 
 
@@ -292,50 +272,8 @@ def noria():
             b.set((x, 1, z), state('water', level=min(7, 1 + z // 3)))
     b.set((4, 4, 4), state(f'{MOD}:noria', axis='x'))
     b.fill((5, 2, 4), (5, 6, 4), BRICKS)
-    b.set((5, 7, 4), CHANNEL)
-    b.fill((6, 2, 4), (6, 6, 4), BRICKS)
-    b.set((6, 7, 4), CHANNEL)
+    b.set((5, 7, 4), CISTERN)
     b.save('noria')
-
-
-def aqueduct_channel():
-    b = Build((9, 5, 9))
-    # a full cistern feeding a level run, then a step down to a lower run ending in a cistern
-    b.fill((1, 1, 4), (1, 2, 4), BRICKS)
-    b.set((1, 3, 4), CISTERN)
-    for x in (2, 4):
-        b.fill((x, 1, 4), (x, 2, 4), BRICKS)
-    b.set((3, 2, 4), state(f'{MOD}:aqueduct_arch', axis='x', shape='single'))
-    for x in range(2, 5):
-        b.set((x, 3, 4), CHANNEL)
-    b.set((5, 1, 4), BRICKS)
-    b.set((6, 1, 4), BRICKS)
-    for x in (5, 6):
-        b.set((x, 2, 4), CHANNEL)
-    b.set((7, 1, 4), BRICKS)
-    b.set((7, 2, 4), CISTERN)
-    # a Create pipe taking water from the cistern to a fluid tank
-    b.set((7, 2, 5), state('create:fluid_pipe', north=True, south=True, east=False, west=False, up=False, down=False))
-    b.set((7, 1, 6), BRICKS)
-    b.set((7, 2, 6), state('create:fluid_tank', bottom=True, top=True, shape='window'))
-    b.save('aqueduct_channel')
-
-
-def aqueduct_outlet():
-    b = Build((7, 4, 7))
-    b.set((1, 1, 3), BRICKS)
-    b.set((1, 2, 3), CISTERN)
-    b.set((2, 1, 3), BRICKS)
-    b.set((2, 2, 3), CHANNEL)
-    b.set((3, 1, 3), state('create:basin', facing='down'))
-    b.set((3, 2, 3), OUTLET)
-    b.set((4, 1, 3), BRICKS)
-    b.set((4, 2, 3), CHANNEL)
-    # a small stone pool under the second outlet: the outlet keeps a water source in it
-    for p in ((4, 1, 2), (5, 1, 2), (6, 1, 2), (6, 1, 3), (6, 1, 4), (5, 1, 4), (4, 1, 4)):
-        b.set(p, state('stone_brick_slab', type='bottom'))
-    b.set((5, 2, 3), OUTLET)
-    b.save('aqueduct_outlet')
 
 
 def cistern():
@@ -347,11 +285,10 @@ def cistern():
     b.set((4, 3, 4), CISTERN)
     b.lifter('archimedes_screw', (4, 5, 1), 'north', 2)
     b.fill((4, 1, 0), (4, 4, 0), BRICKS)
-    b.set((4, 5, 0), CHANNEL)
-    for z in range(6, 9):
-        b.set((4, 3, z), shaft('z'))
-    for z in range(2, 9):
-        b.set((4, 5, z), shaft('z'))
+    b.set((4, 5, 0), CISTERN)
+    for x in range(5, 9):
+        b.set((x, 3, 5), shaft('x'))
+        b.set((x, 5, 1), shaft('x'))
     # a comparator reading how full the cistern is
     b.fill((3, 1, 4), (3, 2, 4), BRICKS)
     b.set((3, 3, 4), state('comparator', facing='east', mode='compare', powered=False))
@@ -360,19 +297,7 @@ def cistern():
     b.save('cistern', flip=True)
 
 
-def aqueduct_arch():
-    b = Build((7, 4, 7))
-    for x in (0, 2, 5):
-        b.fill((x, 1, 3), (x, 2, 3), BRICKS)
-    b.set((1, 2, 3), state(f'{MOD}:aqueduct_arch', axis='x', shape='single'))
-    b.set((3, 2, 3), state(f'{MOD}:aqueduct_arch', axis='x', shape='left'))
-    b.set((4, 2, 3), state(f'{MOD}:aqueduct_arch', axis='x', shape='right'))
-    for x in range(0, 6):
-        b.set((x, 3, 3), CHANNEL)
-    b.save('aqueduct_arch')
-
-
 if __name__ == '__main__':
-    for scene in (archimedes_screw, chain_pump, bucket_chain, noria, aqueduct_channel, aqueduct_outlet, cistern, aqueduct_arch):
+    for scene in (archimedes_screw, chain_pump, bucket_chain, noria, cistern):
         scene()
     print('ponder structures generated for', MC)

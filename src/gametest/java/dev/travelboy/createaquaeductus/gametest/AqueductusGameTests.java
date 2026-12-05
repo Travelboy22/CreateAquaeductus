@@ -2,9 +2,8 @@ package dev.travelboy.createaquaeductus.gametest;
 
 import com.simibubi.create.AllBlocks;
 
-import dev.travelboy.createaquaeductus.aqueduct.ChannelBlock;
-import dev.travelboy.createaquaeductus.aqueduct.ChannelBlockEntity;
 import dev.travelboy.createaquaeductus.aqueduct.CisternBlockEntity;
+import dev.travelboy.createaquaeductus.data.AqAqueducts;
 import dev.travelboy.createaquaeductus.data.AqFluids;
 import dev.travelboy.createaquaeductus.data.AqStats;
 import dev.travelboy.createaquaeductus.lifter.LifterHeadBlock;
@@ -32,7 +31,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Dev-only tests: water must really end up higher than it started, carried only by the machines and channels (no buckets).
+ * Dev-only tests: water must really end up higher than it started, carried only by the machines (no buckets).
  * Every test clears its own area first, because the GameTest world is kept between runs.
  */
 @GameTestHolder("createaquaeductus")
@@ -71,7 +70,7 @@ public class AqueductusGameTests {
 		};
 		h.setBlock(head, headBlock.defaultBlockState().setValue(LifterHeadBlock.HORIZONTAL_FACING, facing));
 		BlockPos pos = head;
-		boolean upper = true;
+		boolean upper = kind.headUpper();
 		for (int i = 0; i < n; i++) {
 			pos = kind.next(pos, facing, upper);
 			upper = kind.nextUpper(upper);
@@ -85,15 +84,28 @@ public class AqueductusGameTests {
 		h.setBlock(pos, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(BlockStateProperties.FACING, towards));
 	}
 
-	static void channel(GameTestHelper h, BlockPos pos, boolean outlet) {
-		h.setBlock(pos, (outlet ? AqBlocks.AQUEDUCT_OUTLET : AqBlocks.AQUEDUCT_CHANNEL).get().defaultBlockState());
-		BlockPos abs = h.absolutePos(pos);
-		h.getLevel().setBlock(abs, ChannelBlock.withConnections(h.getLevel(), abs, h.getLevel().getBlockState(abs)), 3);
+	/** A TerraFirmaCraft aqueduct (granite), or null when TFC is not loaded. */
+	static Block tfcAqueduct() {
+		Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("tfc", "rock/aqueduct/granite"));
+		return b == Blocks.AIR ? null : b;
+	}
+
+	/** Lays a line of aqueducts, then lets each one work out its open sides from its neighbours, as placing by hand does. */
+	static void aqueducts(GameTestHelper h, Block aqueduct, BlockPos... line) {
+		for (BlockPos p : line)
+			h.setBlock(p, aqueduct.defaultBlockState());
+		for (BlockPos p : line) {
+			BlockPos abs = h.absolutePos(p);
+			var level = h.getLevel();
+			level.setBlock(abs, Block.updateFromNeighbourShapes(level.getBlockState(abs), level, abs), 3);
+		}
+	}
+
+	static boolean aqueductFull(GameTestHelper h, BlockPos p) {
+		return h.getLevel().getFluidState(h.absolutePos(p)).is(Fluids.WATER);
 	}
 
 	static int water(GameTestHelper h, BlockPos pos) {
-		if (h.getBlockEntity(pos) instanceof ChannelBlockEntity c)
-			return c.fluid().getAmount();
 		if (h.getBlockEntity(pos) instanceof CisternBlockEntity c)
 			return c.tank().getFluidAmount();
 		return 0;
@@ -105,47 +117,95 @@ public class AqueductusGameTests {
 
 	// ------------------------------------------------------------------ lifters
 
-	/**
-	 * The goal from the brief: river water lifted up to an aqueduct and carried to an outlet that makes a water source
-	 * five blocks above the pool.
-	 */
+	/** River water lifted five blocks into a cistern; the stress impact grows with the lift. */
 	@GameTest(template = "empty24", timeoutTicks = 600)
-	public static void screwLiftsWaterToAnOutletSource(GameTestHelper h) {
+	public static void screwLiftsIntoACistern(GameTestHelper h) {
 		clear(h);
 		pool(h, 3, 10, 7, 14);
 		BlockPos head = new BlockPos(5, 7, 5);
 		BlockPos bottom = lifter(h, LifterKind.ARCHIMEDES_SCREW, head, Direction.NORTH, 5);
 		h.assertTrue(bottom.equals(new BlockPos(5, 2, 10)), "screw body ends at " + bottom);
-		motor(h, new BlockPos(5, 7, 6), Direction.NORTH);
-		channel(h, new BlockPos(5, 7, 4), false);
-		channel(h, new BlockPos(5, 7, 3), false);
-		channel(h, new BlockPos(5, 7, 2), true);
-		BlockPos fountain = new BlockPos(5, 6, 2);
+		// the shaft comes in from the side of the head now
+		motor(h, new BlockPos(6, 7, 5), Direction.WEST);
+		BlockPos cistern = new BlockPos(5, 7, 4);
+		h.setBlock(cistern, AqBlocks.CISTERN.get());
 		h.succeedWhen(() -> {
 			LifterHeadBlockEntity be = head(h, head);
 			h.assertTrue(be.lift() == 5, "lift should be 5, is " + be.lift());
 			h.assertTrue(be.status() == LifterHeadBlockEntity.Status.WORKING, "screw status " + be.status());
 			h.assertTrue(Math.abs(be.calculateStressApplied() - 5 * AqStats.screw().stressPerBlock()) < 1e-4,
 				"stress impact should grow with the lift: " + be.calculateStressApplied());
-			var fs = h.getLevel().getFluidState(h.absolutePos(fountain));
-			h.assertTrue(fs.isSource() && fs.getType().isSame(Fluids.WATER), "no water source at the outlet yet");
+			h.assertTrue(water(h, cistern) >= 2000, "cistern holds " + water(h, cistern));
 		});
 	}
 
-	@GameTest(template = "empty24", timeoutTicks = 400)
-	public static void chainPumpLiftsIntoACistern(GameTestHelper h) {
+	/**
+	 * The goal from the brief, TerraFirmaCraft's way: a running screw keeps a TFC aqueduct line full, the line pours out of its
+	 * far end, and when the screw stops the line drains.
+	 */
+	@GameTest(template = "empty24", timeoutTicks = 600)
+	public static void screwFeedsATfcAqueduct(GameTestHelper h) {
+		Block aqueduct = tfcAqueduct();
+		if (aqueduct == null) {
+			h.succeed(); // TerraFirmaCraft not loaded
+			return;
+		}
+		clear(h);
+		pool(h, 3, 10, 7, 14);
+		BlockPos head = new BlockPos(5, 7, 5);
+		lifter(h, LifterKind.ARCHIMEDES_SCREW, head, Direction.NORTH, 5);
+		BlockPos motor = new BlockPos(6, 7, 5);
+		motor(h, motor, Direction.WEST);
+		BlockPos a = new BlockPos(5, 7, 4), b = new BlockPos(5, 7, 3), c = new BlockPos(5, 7, 2);
+		aqueducts(h, aqueduct, a, b, c);
+		h.runAtTickTime(200, () -> {
+			h.assertTrue(head(h, head).status() == LifterHeadBlockEntity.Status.WORKING, "screw status " + head(h, head).status());
+			h.assertTrue(aqueductFull(h, a) && aqueductFull(h, b) && aqueductFull(h, c), "the aqueduct line is not full");
+			boolean spilt = false;
+			for (int y = 1; y <= 7; y++)
+				spilt |= !h.getLevel().getFluidState(h.absolutePos(new BlockPos(5, y, 1))).isEmpty();
+			h.assertTrue(spilt, "no water poured out of the end of the aqueduct");
+			h.setBlock(motor, Blocks.AIR);
+		});
+		h.runAtTickTime(450, () -> {
+			h.assertTrue(!aqueductFull(h, a) && !aqueductFull(h, c), "the aqueduct did not drain when the screw stopped");
+			h.succeed();
+		});
+	}
+
+	/** The chain pump lifts with its paddles climbing; turned the other way it says so and lifts nothing. */
+	@GameTest(template = "empty24", timeoutTicks = 500)
+	public static void chainPumpLiftsOnlyOneWay(GameTestHelper h) {
 		clear(h);
 		pool(h, 3, 12, 7, 16);
 		BlockPos head = new BlockPos(5, 4, 5);
-		// 6 sections, 1 down for every 2 back: 3 blocks of lift, bottom section at (5,1,11) at the pool's edge
+		// 6 sections, 1 down for every 2 back, the first one back and one down: 3 blocks of lift, bottom at the pool's edge
 		BlockPos bottom = lifter(h, LifterKind.CHAIN_PUMP, head, Direction.NORTH, 6);
 		h.assertTrue(bottom.equals(new BlockPos(5, 1, 11)), "chain pump body ends at " + bottom);
-		motor(h, new BlockPos(6, 4, 5), Direction.WEST);
-		h.setBlock(new BlockPos(5, 4, 4), AqBlocks.CISTERN.get());
-		h.succeedWhen(() -> {
+		BlockPos east = new BlockPos(6, 4, 5), west = new BlockPos(4, 4, 5);
+		motor(h, east, Direction.WEST);
+		BlockPos cistern = new BlockPos(5, 4, 4);
+		h.setBlock(cistern, AqBlocks.CISTERN.get());
+		boolean[] firstWay = new boolean[1];
+		h.runAtTickTime(60, () -> {
 			LifterHeadBlockEntity be = head(h, head);
 			h.assertTrue(be.lift() == 3, "lift should be 3, is " + be.lift());
-			h.assertTrue(water(h, new BlockPos(5, 4, 4)) >= 2000, "cistern holds " + water(h, new BlockPos(5, 4, 4)));
+			h.assertTrue(be.status() == LifterHeadBlockEntity.Status.WORKING || be.status() == LifterHeadBlockEntity.Status.BACKWARDS,
+				"status " + be.status());
+			firstWay[0] = be.status() == LifterHeadBlockEntity.Status.WORKING;
+			h.assertTrue(firstWay[0] == water(h, cistern) > 0, "water moved " + water(h, cistern) + " while " + be.status());
+			// a motor on the other side, facing the other way, turns the shaft the other way
+			h.setBlock(east, Blocks.AIR);
+			motor(h, west, Direction.EAST);
+		});
+		h.runAtTickTime(160, () -> {
+			LifterHeadBlockEntity be = head(h, head);
+			h.assertTrue(be.status() == (firstWay[0] ? LifterHeadBlockEntity.Status.BACKWARDS : LifterHeadBlockEntity.Status.WORKING),
+				"reversing the shaft should swap working and backwards, status " + be.status());
+		});
+		h.runAtTickTime(400, () -> {
+			h.assertTrue(water(h, cistern) >= 1000, "cistern holds " + water(h, cistern));
+			h.succeed();
 		});
 	}
 
@@ -171,7 +231,7 @@ public class AqueductusGameTests {
 		BlockPos head = new BlockPos(5, 9, 5);
 		// 7 sections from (6,8,5) down to (12,2,5): one more than a screw may lift
 		lifter(h, LifterKind.ARCHIMEDES_SCREW, head, Direction.WEST, 7);
-		motor(h, new BlockPos(6, 9, 5), Direction.WEST);
+		motor(h, new BlockPos(5, 9, 6), Direction.NORTH);
 		h.setBlock(new BlockPos(4, 9, 5), AqBlocks.CISTERN.get());
 		h.runAtTickTime(100, () -> {
 			LifterHeadBlockEntity be = head(h, head);
@@ -186,7 +246,7 @@ public class AqueductusGameTests {
 		clear(h);
 		BlockPos head = new BlockPos(5, 6, 5);
 		lifter(h, LifterKind.ARCHIMEDES_SCREW, head, Direction.NORTH, 4);
-		motor(h, new BlockPos(5, 6, 6), Direction.NORTH);
+		motor(h, new BlockPos(6, 6, 5), Direction.WEST);
 		h.setBlock(new BlockPos(5, 6, 4), AqBlocks.CISTERN.get());
 		h.runAtTickTime(100, () -> {
 			h.assertTrue(head(h, head).status() == LifterHeadBlockEntity.Status.NO_WATER, "status " + head(h, head).status());
@@ -217,7 +277,7 @@ public class AqueductusGameTests {
 		// stage 1: head (5,5,11), body down to (5,2,14), pours north into a cistern at (5,5,10)
 		BlockPos head1 = new BlockPos(5, 5, 11);
 		lifter(h, LifterKind.ARCHIMEDES_SCREW, head1, Direction.NORTH, 3);
-		motor(h, new BlockPos(5, 5, 12), Direction.NORTH);
+		motor(h, new BlockPos(6, 5, 11), Direction.WEST);
 		BlockPos cistern = new BlockPos(5, 5, 10);
 		h.setBlock(cistern, AqBlocks.CISTERN.get());
 		// stage 2: a bucket chain standing beside the cistern; its bottom section draws from it
@@ -245,11 +305,11 @@ public class AqueductusGameTests {
 		BlockPos hub = new BlockPos(6, 4, 5);
 		h.setBlock(hub, AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
 		BlockPos out = new BlockPos(7, 7, 5);
-		channel(h, out, false);
+		h.setBlock(out, AqBlocks.CISTERN.get());
 		h.succeedWhen(() -> {
 			NoriaBlockEntity be = (NoriaBlockEntity) h.getBlockEntity(hub);
 			h.assertTrue(be.status() == NoriaBlockEntity.Status.TURNING, "noria status " + be.status());
-			h.assertTrue(water(h, out) >= 200, "channel at the top holds " + water(h, out));
+			h.assertTrue(water(h, out) >= 200, "cistern at the top holds " + water(h, out));
 		});
 	}
 
@@ -259,7 +319,7 @@ public class AqueductusGameTests {
 		pool(h, 3, 3, 9, 9); // still water only
 		BlockPos hub = new BlockPos(6, 4, 6);
 		h.setBlock(hub, AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
-		channel(h, new BlockPos(7, 7, 6), false);
+		h.setBlock(new BlockPos(7, 7, 6), AqBlocks.CISTERN.get());
 		h.runAtTickTime(100, () -> {
 			NoriaBlockEntity be = (NoriaBlockEntity) h.getBlockEntity(hub);
 			h.assertTrue(be.status() == NoriaBlockEntity.Status.NO_CURRENT, "noria in still water: " + be.status());
@@ -268,108 +328,52 @@ public class AqueductusGameTests {
 		});
 	}
 
-	// ------------------------------------------------------------------ aqueduct
-
-	/** Fills a channel from outside every tick, like a lifter would. */
-	static void feed(GameTestHelper h, BlockPos pos, Fluid fluid) {
-		if (h.getBlockEntity(pos) instanceof ChannelBlockEntity c)
-			c.handler().fill(new FluidStack(fluid, 100), IFluidHandler.FluidAction.EXECUTE);
-	}
-
-	/**
-	 * Level channels carry water only {@code max_level_run} blocks from where it came in; a one-block step down lets it
-	 * go on. Runs alone in its batch because it changes the run length.
-	 */
-	@GameTest(template = "empty24", timeoutTicks = 900, batch = "aqueduct_slope")
-	public static void levelRunNeedsAStepDown(GameTestHelper h) {
-		clear(h);
-		AqStats.Aqueduct saved = AqStats.aqueduct();
-		AqStats.setAqueductForTest(new AqStats.Aqueduct(6, saved.channelCapacity(), saved.transferRate(), saved.outletPourRate(),
-			saved.outletPlacesSources(), saved.cisternCapacity()));
-		// line A: 12 level channels at y=5, x=1..12, z=3
-		for (int x = 1; x <= 12; x++)
-			channel(h, new BlockPos(x, 5, 3), false);
-		// line B: 6 level channels at y=5, then a step down to y=4 for 6 more
-		for (int x = 1; x <= 6; x++)
-			channel(h, new BlockPos(x, 5, 8), false);
-		for (int x = 7; x <= 12; x++)
-			channel(h, new BlockPos(x, 4, 8), false);
-		// redo connections now that all exist
-		for (int x = 1; x <= 12; x++) {
-			channel(h, new BlockPos(x, 5, 3), false);
-			channel(h, new BlockPos(x, x <= 6 ? 5 : 4, 8), false);
-		}
-		h.onEachTick(() -> {
-			feed(h, new BlockPos(1, 5, 3), Fluids.WATER);
-			feed(h, new BlockPos(1, 5, 8), Fluids.WATER);
-		});
-		h.runAtTickTime(800, () -> {
-			AqStats.setAqueductForTest(saved);
-			// run 6: channels 0..6 blocks from the inlet (x = 1..7) get water, x = 9 and beyond stay dry
-			h.assertTrue(water(h, new BlockPos(7, 5, 3)) > 0, "the 6th level channel should be wet");
-			h.assertTrue(water(h, new BlockPos(9, 5, 3)) == 0, "water ran " + 8 + " level blocks: " + water(h, new BlockPos(9, 5, 3)));
-			h.assertTrue(water(h, new BlockPos(12, 5, 3)) == 0, "water reached the end of a level run");
-			// with the step down at x=7 the water reaches x=12
-			h.assertTrue(water(h, new BlockPos(12, 4, 8)) > 0, "water did not pass the step down");
-			h.succeed();
-		});
-	}
-
-	/** A full line keeps its distances from the inlet, so an outlet that empties is filled again. */
-	@GameTest(template = "empty24", timeoutTicks = 700)
-	public static void fullLineKeepsFlowing(GameTestHelper h) {
-		clear(h);
-		for (int x = 2; x <= 8; x++)
-			channel(h, new BlockPos(x, 6, 3), x == 8);
-		for (int x = 2; x <= 8; x++)
-			channel(h, new BlockPos(x, 6, 3), x == 8);
-		h.onEachTick(() -> feed(h, new BlockPos(2, 6, 3), Fluids.WATER));
-		BlockPos fountain = new BlockPos(8, 5, 3);
-		h.runAtTickTime(400, () -> {
-			for (int x = 2; x <= 8; x++) {
-				ChannelBlockEntity c = (ChannelBlockEntity) h.getBlockEntity(new BlockPos(x, 6, 3));
-				h.assertTrue(c.dist() <= x - 2, "channel " + (x - 2) + " blocks from the inlet thinks it is " + c.dist() + " away");
-			}
-			h.setBlock(fountain, Blocks.AIR);
-		});
-		h.runAtTickTime(460, () -> h.setBlock(fountain, Blocks.AIR));
-		h.runAtTickTime(600, () -> {
-			var fs = h.getLevel().getFluidState(h.absolutePos(fountain));
-			h.assertTrue(fs.isSource(), "the outlet did not make its fountain again");
-			h.succeed();
-		});
-	}
-
+	/** A stream running one way, then the other: the wheel turns so that its bottom goes downstream. */
 	@GameTest(template = "empty24", timeoutTicks = 300)
-	public static void outletFillsACisternBelow(GameTestHelper h) {
+	public static void noriaTurnsWithTheStream(GameTestHelper h) {
 		clear(h);
-		channel(h, new BlockPos(3, 6, 3), false);
-		channel(h, new BlockPos(4, 6, 3), true);
-		channel(h, new BlockPos(3, 6, 3), false);
-		BlockPos cistern = new BlockPos(4, 5, 3);
-		h.setBlock(cistern, AqBlocks.CISTERN.get());
-		h.onEachTick(() -> feed(h, new BlockPos(3, 6, 3), Fluids.WATER));
-		h.succeedWhen(() -> h.assertTrue(water(h, cistern) >= 1000, "cistern under the outlet holds " + water(h, cistern)));
+		int[] signs = new int[2];
+		for (int run = 0; run < 2; run++) {
+			int x = run == 0 ? 4 : 14;
+			for (int z = 0; z <= 10; z++) {
+				h.setBlock(new BlockPos(x - 1, 1, z), Blocks.STONE);
+				h.setBlock(new BlockPos(x + 1, 1, z), Blocks.STONE);
+			}
+			// source at the north end of the first stream, at the south end of the second
+			h.setBlock(new BlockPos(x, 1, run == 0 ? 1 : 9), Blocks.WATER);
+			h.setBlock(new BlockPos(x, 4, 5), AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
+			h.setBlock(new BlockPos(x + 1, 7, 5), AqBlocks.CISTERN.get());
+		}
+		h.runAtTickTime(150, () -> {
+			for (int run = 0; run < 2; run++) {
+				NoriaBlockEntity be = (NoriaBlockEntity) h.getBlockEntity(new BlockPos(run == 0 ? 4 : 14, 4, 5));
+				h.assertTrue(be.status() == NoriaBlockEntity.Status.TURNING, "noria " + run + " status " + be.status());
+				signs[run] = be.wheelSign();
+			}
+			h.assertTrue(signs[0] == -signs[1], "streams running opposite ways should turn the wheels opposite ways: " + signs[0] + " " + signs[1]);
+			h.succeed();
+		});
 	}
 
-	@GameTest(template = "empty24", timeoutTicks = 200)
-	public static void channelsDoNotMixWaters(GameTestHelper h) {
-		Fluid salt = BuiltInRegistries.FLUID.get(ResourceLocation.fromNamespaceAndPath("tfc", "salt_water"));
-		if (salt == Fluids.EMPTY) {
-			h.succeed(); // TerraFirmaCraft not loaded
+	/** With TerraFirmaCraft: a noria keeps an aqueduct beside the top of its wheel full. */
+	@GameTest(template = "empty24", timeoutTicks = 300)
+	public static void noriaFeedsATfcAqueduct(GameTestHelper h) {
+		Block aqueduct = tfcAqueduct();
+		if (aqueduct == null) {
+			h.succeed();
 			return;
 		}
 		clear(h);
-		channel(h, new BlockPos(3, 3, 3), false);
-		channel(h, new BlockPos(4, 3, 3), false);
-		channel(h, new BlockPos(3, 3, 3), false);
-		h.onEachTick(() -> feed(h, new BlockPos(3, 3, 3), salt));
-		h.runAtTickTime(60, () -> {
-			ChannelBlockEntity c = (ChannelBlockEntity) h.getBlockEntity(new BlockPos(4, 3, 3));
-			h.assertTrue(c.fluid().getFluid().isSame(salt), "salt water should stay salt water, got " + c.fluid().getFluid());
-			int filled = c.handler().fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE);
-			h.assertTrue(filled == 0, "fresh water mixed into a salt water channel");
-			h.succeed();
+		for (int z = 0; z <= 10; z++) {
+			h.setBlock(new BlockPos(5, 1, z), Blocks.STONE);
+			h.setBlock(new BlockPos(7, 1, z), Blocks.STONE);
+		}
+		h.setBlock(new BlockPos(6, 1, 1), Blocks.WATER);
+		h.setBlock(new BlockPos(6, 4, 5), AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
+		aqueducts(h, aqueduct, new BlockPos(7, 7, 5), new BlockPos(8, 7, 5), new BlockPos(9, 7, 5));
+		h.succeedWhen(() -> {
+			h.assertTrue(aqueductFull(h, new BlockPos(7, 7, 5)) && aqueductFull(h, new BlockPos(9, 7, 5)), "aqueduct beside the wheel is not full");
+			h.assertTrue(((NoriaBlockEntity) h.getBlockEntity(new BlockPos(6, 4, 5))).outletSide() == 1, "the pots should pour east");
 		});
 	}
 
@@ -394,12 +398,12 @@ public class AqueductusGameTests {
 		player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
 		for (int i = 0; i < 3; i++)
 			h.useBlock(head, player);
-		// east-facing chain pump: body goes west, half a block down per block
-		BlockState a = h.getBlockState(new BlockPos(4, 8, 5)), b = h.getBlockState(new BlockPos(3, 7, 5)),
-			c = h.getBlockState(new BlockPos(2, 7, 5));
-		h.assertTrue(a.is(AqBlocks.CHAIN_PUMP_SEGMENT.get()) && !a.getValue(LifterSegmentBlock.UPPER), "first segment " + a);
-		h.assertTrue(b.is(AqBlocks.CHAIN_PUMP_SEGMENT.get()) && b.getValue(LifterSegmentBlock.UPPER), "second segment " + b);
-		h.assertTrue(c.is(AqBlocks.CHAIN_PUMP_SEGMENT.get()) && !c.getValue(LifterSegmentBlock.UPPER), "third segment " + c);
+		// east-facing chain pump: body goes west, half a block down per block, starting one back and one down
+		BlockState a = h.getBlockState(new BlockPos(4, 7, 5)), b = h.getBlockState(new BlockPos(3, 7, 5)),
+			c = h.getBlockState(new BlockPos(2, 6, 5));
+		h.assertTrue(a.is(AqBlocks.CHAIN_PUMP_SEGMENT.get()) && a.getValue(LifterSegmentBlock.UPPER), "first segment " + a);
+		h.assertTrue(b.is(AqBlocks.CHAIN_PUMP_SEGMENT.get()) && !b.getValue(LifterSegmentBlock.UPPER), "second segment " + b);
+		h.assertTrue(c.is(AqBlocks.CHAIN_PUMP_SEGMENT.get()) && c.getValue(LifterSegmentBlock.UPPER), "third segment " + c);
 		h.assertTrue(stack.isEmpty(), "segments were not used up");
 		h.succeed();
 	}
@@ -430,7 +434,7 @@ public class AqueductusGameTests {
 
 	// ------------------------------------------------------------------ guide book
 
-	/** A book and any machine or aqueduct piece make De Aquaeductu; the piece stays in the grid. */
+	/** A book and any machine or the cistern make De Aquaeductu; the piece stays in the grid. */
 	@GameTest(template = "empty24")
 	public static void bookRecipeKeepsTheCatalyst(GameTestHelper h) {
 		var level = h.getLevel();

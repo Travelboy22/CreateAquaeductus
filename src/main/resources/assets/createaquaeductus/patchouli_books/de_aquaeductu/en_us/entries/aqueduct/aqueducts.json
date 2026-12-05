@@ -1,0 +1,20 @@
+{
+  "name": "Aqueducts",
+  "icon": "minecraft:water_bucket",
+  "category": "createaquaeductus:aqueduct",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "TerraFirmaCraft's stone aqueducts carry water along their whole length from a source at one open end, and pour it out of the other. A working lifter or noria is that source."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Put the first aqueduct right in front of a lifter's head, or beside the top of a noria, and lead the line away from it. While the machine runs, the line stays full and its far end spills water: into a pond, a field's ditch, a barrel. Water near the line keeps farmland moist."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "When the machine stops, the line drains."
+    }
+  ]
+}

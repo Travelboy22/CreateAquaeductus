@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "id": "createaquaeductus:aqueduct_channel"
+      "id": "createaquaeductus:archimedes_screw"
     },
     "title": {
       "translate": "advancements.createaquaeductus.root.title"

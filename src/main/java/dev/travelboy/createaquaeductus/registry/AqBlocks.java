@@ -3,14 +3,13 @@ package dev.travelboy.createaquaeductus.registry;
 import java.util.function.Supplier;
 
 import dev.travelboy.createaquaeductus.CreateAquaeductus;
-import dev.travelboy.createaquaeductus.aqueduct.ArchBlock;
-import dev.travelboy.createaquaeductus.aqueduct.ChannelBlock;
 import dev.travelboy.createaquaeductus.aqueduct.CisternBlock;
 import dev.travelboy.createaquaeductus.lifter.LifterHeadBlock;
 import dev.travelboy.createaquaeductus.lifter.LifterKind;
 import dev.travelboy.createaquaeductus.lifter.LifterSegmentBlock;
 import dev.travelboy.createaquaeductus.lifter.LifterSegmentItem;
 import dev.travelboy.createaquaeductus.noria.NoriaBlock;
+import dev.travelboy.createaquaeductus.noria.NoriaSpoutBlock;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -49,10 +48,12 @@ public final class AqBlocks {
 		LifterKind.BUCKET_CHAIN);
 	public static final DeferredBlock<NoriaBlock> NORIA = block("noria", () -> new NoriaBlock(wood()));
 
-	public static final DeferredBlock<ChannelBlock> AQUEDUCT_CHANNEL = block("aqueduct_channel", () -> new ChannelBlock(false, stone()));
-	public static final DeferredBlock<ChannelBlock> AQUEDUCT_OUTLET = block("aqueduct_outlet", () -> new ChannelBlock(true, stone()));
+	/** No item: placed by a noria at the top of its wheel while it feeds an aqueduct (see NoriaSpoutBlock). */
+	public static final DeferredBlock<NoriaSpoutBlock> NORIA_SPOUT = BLOCKS.register("noria_spout",
+		() -> new NoriaSpoutBlock(BlockBehaviour.Properties.of().noCollission().noOcclusion().noLootTable().instabreak()
+			.pushReaction(PushReaction.DESTROY)));
+
 	public static final DeferredBlock<CisternBlock> CISTERN = block("cistern", () -> new CisternBlock(stone()));
-	public static final DeferredBlock<ArchBlock> AQUEDUCT_ARCH = block("aqueduct_arch", () -> new ArchBlock(stone()));
 
 	private static <B extends Block> DeferredBlock<B> block(String name, Supplier<B> factory) {
 		DeferredBlock<B> b = BLOCKS.register(name, factory);

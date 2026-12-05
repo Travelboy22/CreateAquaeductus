@@ -1,6 +1,6 @@
 {
-  "name": "The Aqueduct",
-  "description": "Channels, outlets, cisterns and arches that carry the water away.",
-  "icon": "createaquaeductus:aqueduct_arch",
+  "name": "Carrying Water",
+  "description": "Aqueducts, cisterns and pipes that take the water on.",
+  "icon": "createaquaeductus:cistern",
   "sortnum": 2
 }

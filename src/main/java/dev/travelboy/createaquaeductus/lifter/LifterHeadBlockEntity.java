@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 
 import dev.travelboy.createaquaeductus.book.WaterworksTrigger;
+import dev.travelboy.createaquaeductus.data.AqAqueducts;
 import dev.travelboy.createaquaeductus.data.AqFluids;
 import dev.travelboy.createaquaeductus.data.AqStats;
 import net.minecraft.ChatFormatting;
@@ -26,7 +27,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 public class LifterHeadBlockEntity extends KineticBlockEntity {
 	public enum Status {
-		WORKING, NO_ROTATION, NO_BODY, TOO_TALL, NO_WATER, NO_OUTLET, OUTLET_FULL, OVERSTRESSED;
+		WORKING, NO_ROTATION, NO_BODY, TOO_TALL, NO_WATER, NO_OUTLET, OUTLET_FULL, OVERSTRESSED, BACKWARDS;
 
 		public String key() {
 			return "createaquaeductus.status." + name().toLowerCase(java.util.Locale.ROOT);
@@ -139,7 +140,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 		Direction facing = facing();
 		body.clear();
 		BlockPos pos = worldPosition;
-		boolean upper = true;
+		boolean upper = kind.headUpper();
 		int limit = kind.stats().maxLift() * 2 + 4;
 		for (int i = 0; i < limit + 64; i++) {
 			BlockPos next = kind.next(pos, facing, upper);
@@ -195,6 +196,8 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			now = Status.NO_ROTATION;
 		else if (isOverStressed())
 			now = Status.OVERSTRESSED;
+		else if (!liftsThisWay())
+			now = Status.BACKWARDS;
 		else if (source.fluid() == net.minecraft.world.level.material.Fluids.EMPTY)
 			now = Status.NO_WATER;
 		else
@@ -228,8 +231,20 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			flowCarry = 0;
 		}
 
-		if (!tank.isEmpty()) {
-			Direction facing = facing();
+		Direction facing = facing();
+		BlockPos front = worldPosition.relative(facing);
+		if (AqAqueducts.isAqueduct(level.getBlockState(front))) {
+			// A TerraFirmaCraft aqueduct in front: the running machine is the water source at its open end, and the line
+			// carries everything it lifts. When the machine stops the aqueduct empties and the line drains.
+			if (now == Status.WORKING && AqAqueducts.feed(level, front, facing.getOpposite(), source.fluid())) {
+				moved = tank.getFluidAmount();
+				tank.setFluid(FluidStack.EMPTY);
+			} else {
+				AqAqueducts.stopFeeding(level, front, facing.getOpposite());
+				if (now == Status.WORKING && tank.getFluidAmount() >= tank.getCapacity())
+					now = Status.NO_OUTLET;
+			}
+		} else if (!tank.isEmpty()) {
 			IFluidHandler target = AqFluids.handler(level, worldPosition.relative(facing), facing.getOpposite());
 			if (target != null) {
 				moved = target.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
@@ -267,6 +282,23 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 				shownFluid = fluidNow.isEmpty() ? shownFluid : fluidNow;
 			sendData();
 		}
+	}
+
+	/**
+	 * The screw and the bucket chain lift whichever way they turn (the screw's flights suit its turning, the buckets tip into
+	 * the head's catch trough over the top either way). The chain pump only lifts when its paddles climb the trough: when the
+	 * chain wheel's underside, where the trough meets it, moves towards the head.
+	 */
+	public boolean liftsThisWay() {
+		return kind() != LifterKind.CHAIN_PUMP || chainSign() * getSpeed() > 0;
+	}
+
+	/**
+	 * +1 or -1: the sign that turns Create's rotation about the positive cross axis into rotation about the renderer's
+	 * cross axis (+X after turning to look down the body).
+	 */
+	public int chainSign() {
+		return facing().getClockWise().getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1;
 	}
 
 	@Override

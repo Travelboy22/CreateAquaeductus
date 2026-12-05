@@ -7,15 +7,15 @@
     {
       "type": "patchouli:spotlight",
       "item": "createaquaeductus:chain_pump",
-      "text": "The square-pallet chain pump of Chinese farmers, the dragon backbone. Wooden paddles on an endless chain drag water up a long trough."
+      "text": "The square-pallet chain pump of Chinese farmers, the dragon backbone. Wooden paddles between two endless chains climb a long sloping trough, each pushing water up in front of it, and come back down above it."
     },
     {
       "type": "patchouli:text",
-      "text": "The trough rises one block for every two blocks back, up to 8 blocks. Build it the same way as the screw, by right-clicking the head with troughs."
+      "text": "The trough rises one block for every two blocks back, up to 8 blocks. Build it the same way as the screw, by right-clicking the head with trough sections."
     },
     {
       "type": "patchouli:text",
-      "text": "Shafts go into the sides of the head. It moves 1.25 mB per tick for each RPM."
+      "text": "Shafts go into the sides of the head, where the chain wheel turns. It only lifts when the paddles climb the trough: if Engineer's Goggles say it is turning backwards, reverse the rotation. It moves 1.25 mB per tick for each RPM."
     },
     {
       "type": "patchouli:crafting",

@@ -2,13 +2,13 @@
   "parent": "createaquaeductus:root",
   "display": {
     "icon": {
-      "id": "createaquaeductus:aqueduct_outlet"
+      "id": "createaquaeductus:cistern"
     },
     "title": {
-      "translate": "advancements.createaquaeductus.fountain.title"
+      "translate": "advancements.createaquaeductus.aqueduct_fed.title"
     },
     "description": {
-      "translate": "advancements.createaquaeductus.fountain.description"
+      "translate": "advancements.createaquaeductus.aqueduct_fed.description"
     },
     "show_toast": true,
     "announce_to_chat": false
@@ -17,7 +17,7 @@
     "event": {
       "trigger": "createaquaeductus:waterworks",
       "conditions": {
-        "event": "fountain"
+        "event": "aqueduct_fed"
       }
     }
   }

@@ -38,7 +38,7 @@ public class LifterSegmentItem extends BlockItem {
 		boolean upper;
 		if (state.getBlock() instanceof LifterHeadBlock head && head.kind == segment.kind) {
 			facing = state.getValue(LifterHeadBlock.HORIZONTAL_FACING);
-			upper = true;
+			upper = head.kind.headUpper();
 		} else if (state.getBlock() instanceof LifterSegmentBlock seg && seg.kind == segment.kind) {
 			facing = state.getValue(LifterSegmentBlock.FACING);
 			upper = state.getValue(LifterSegmentBlock.UPPER);

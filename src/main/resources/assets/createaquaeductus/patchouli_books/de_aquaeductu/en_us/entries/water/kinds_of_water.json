@@ -2,7 +2,7 @@
   "name": "Kinds of Water",
   "icon": "minecraft:water_bucket",
   "category": "createaquaeductus:water",
-  "sortnum": 12,
+  "sortnum": 10,
   "pages": [
     {
       "type": "patchouli:text",
@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Each channel, cistern and lifter holds one kind of water at a time, so salt water never spoils a line of fresh water. Keep your sea water and your drinking water in separate aqueducts."
+      "text": "Each cistern and lifter holds one kind of water at a time, so salt water never spoils a line of fresh water."
     }
   ]
 }
