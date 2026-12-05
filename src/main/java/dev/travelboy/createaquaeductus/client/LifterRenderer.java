@@ -144,7 +144,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 					// Each pocket fills its chamber up to the axis, well over the walls, so it shows from the side too. The
 					// top one empties over the trough's upper end onto the chute as it arrives there.
 					float depth = 0.37f * Math.min(1, (z - 0.38f) / 0.3f);
-					Draw.pocket(ms, water, still, 0.36f, -0.37f, z - 0.02f, depth, 1f, z - 0.48f, tint, light);
+					Draw.pocket(ms, water, still, 0.36f, -0.37f, z - 0.035f, depth, 1f, z - 0.465f, tint, light);
 				}
 		}
 		// the trough from the head down to the first section's own trough: the screw's top end lies in it, and the water
@@ -154,25 +154,24 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 			Draw.box(ms, vc, blade, x, -0.44f, 0.25f, x + 0.065f, -0.19f, 0.75f, WHITE, headLight);
 		ms.mulPose(Axis.ZP.rotationDegrees(spin));
 		Draw.bar(ms, vc, wood, 0.09f, 0.09f, BEVEL_R - 0.05f, length, WHITE, light);
-		// two flights, one turn per block of length: thin smooth helical plates, like the boards of a real screw
-		PoseStack.Pose pose = ms.last();
-		float r0 = 0.09f, r1 = 0.44f, half = 0.018f;
-		int perBlock = 32;
+		// Two flights, one turn per block of length, built like a voxel model: every sixteenth of a block each flight is a
+		// short row of small wooden blocks out from the shaft, a little further round, so the spiral steps like pixels.
+		float r0 = 0.09f, r1 = 0.44f;
+		int perBlock = 16, cubes = 4;
+		float cs = (r1 - r0) / cubes, dz = 0.5f / perBlock;
 		int from = (int) (flightsFrom * perBlock);
-		int steps = (int) ((length - 0.08f) * perBlock);
+		int steps = (int) ((length - 0.06f) * perBlock);
 		for (int flight = 0; flight < 2; flight++)
 			for (int i = from; i < steps; i++) {
-				float za = i / (float) perBlock, zb = (i + 1) / (float) perBlock;
-				double a = Math.toRadians(hand * za * 360f + flight * 180f), b = Math.toRadians(hand * zb * 360f + flight * 180f);
-				float ca = (float) Math.cos(a), sa = (float) Math.sin(a), cb = (float) Math.cos(b), sb = (float) Math.sin(b);
-				for (int face = -1; face <= 1; face += 2) {
-					float d = face * half;
-					Draw.both(pose, vc, blade, r0 * ca, r0 * sa, za + d, r1 * ca, r1 * sa, za + d, r1 * cb, r1 * sb, zb + d, r0 * cb,
-						r0 * sb, zb + d, 0, 0, face, 0.4f, 0.1f, WHITE, light);
+				float z = (i + 0.5f) / perBlock;
+				ms.pushPose();
+				ms.mulPose(Axis.ZP.rotationDegrees(hand * z * 360f + flight * 180f));
+				for (int k = 0; k < cubes; k++) {
+					float rr = r0 + (k + 0.5f) * cs;
+					float half = Math.max(cs * 0.55f, rr * 0.21f);
+					Draw.box(ms, vc, blade, rr - cs / 2, -half, z - dz, rr + cs / 2, half, z + dz, WHITE, light);
 				}
-				// the plate's outer edge
-				Draw.both(pose, vc, blade, r1 * ca, r1 * sa, za - half, r1 * ca, r1 * sa, za + half, r1 * cb, r1 * sb, zb + half, r1 * cb,
-					r1 * sb, zb - half, ca, sa, 0, 0.05f, 0.1f, WHITE, light);
+				ms.popPose();
 			}
 		ms.popPose();
 	}

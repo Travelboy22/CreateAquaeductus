@@ -300,6 +300,29 @@ public class AqueductusGameTests {
 		});
 	}
 
+	/** A screw whose slant passes through a solid block won't turn until the block is gone. */
+	@GameTest(template = "empty24", timeoutTicks = 300)
+	public static void screwObstructedBySolidBlock(GameTestHelper h) {
+		clear(h);
+		pool(h, 3, 10, 7, 14);
+		BlockPos head = new BlockPos(5, 7, 5);
+		lifter(h, LifterKind.ARCHIMEDES_SCREW, head, Direction.NORTH, 5);
+		motor(h, new BlockPos(6, 7, 5), Direction.WEST);
+		h.setBlock(new BlockPos(5, 6, 4), AqBlocks.CISTERN.get());
+		// the corner under the third section, which the tube passes through on its way to the fourth
+		BlockPos corner = new BlockPos(5, 3, 8);
+		h.setBlock(corner, Blocks.STONE);
+		h.runAtTickTime(60, () -> {
+			h.assertTrue(head(h, head).status() == LifterHeadBlockEntity.Status.OBSTRUCTED, "status " + head(h, head).status());
+			h.assertTrue(water(h, new BlockPos(5, 6, 4)) == 0, "an obstructed screw moved water");
+			h.setBlock(corner, Blocks.AIR);
+		});
+		h.runAtTickTime(160, () -> {
+			h.assertTrue(head(h, head).status() == LifterHeadBlockEntity.Status.WORKING, "status after clearing " + head(h, head).status());
+			h.succeed();
+		});
+	}
+
 	/** Screws and chain pumps never draw from a tank, even a full one right beside their bottom end. */
 	@GameTest(template = "empty24", timeoutTicks = 200)
 	public static void screwIgnoresTanks(GameTestHelper h) {

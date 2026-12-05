@@ -69,7 +69,8 @@ def timber_head(name, chute):
     els = []
     for x in (1, 13):
         for z in (1, 13):
-            els.append(el([x, 0, z], [x + 2, 16, z + 2], '#post'))
+            # the post stops under its cap, so no two faces lie in the same plane (no flickering)
+            els.append(el([x, 0, z], [x + 2, 14, z + 2], '#post'))
             els.append(el([x - 0.5, 14, z - 0.5], [x + 2.5, 16, z + 2.5], '#cap'))
     # top beams
     els += [el([3, 13, 1], [13, 15, 3], '#frame'), el([3, 13, 13], [13, 15, 15], '#frame'),
@@ -113,11 +114,21 @@ rot45 = {'origin': [8, 8, 8], 'axis': 'x', 'angle': 45}
 SIDES = ['up', 'down', 'east', 'west']
 # explicit UVs: automatic ones would reach past the block and sample the neighbouring atlas textures
 # low walls (3 pixels over the floor), so the pockets of water riding up the screw show over them from the side
-screw = [
-    el([2, 1, -3.3], [14, 2, 19.3], '#t', rot45, SIDES, uv=[0, 0, 16, 16]),
-    el([1, 1, -3.3], [2, 5, 19.3], '#t', rot45, SIDES, uv=[0, 0, 16, 16]),
-    el([14, 1, -3.3], [15, 5, 19.3], '#t', rot45, SIDES, uv=[0, 0, 16, 16]),
-]
+# Each section's length along the slope is 22.6 pixels (a block's diagonal), so the trough is made of two halves of 11.3
+# with UVs at true scale: the planks are not stretched, and they repeat the same way in every section.
+def trough_piece(z0, z1):
+    L = z1 - z0
+    def faces(w, h):
+        # up/down: w wide across, L long; east/west: L long, h high
+        return {'up': {'texture': '#t', 'uv': [0, 0, w, L]}, 'down': {'texture': '#t', 'uv': [0, 0, w, L]},
+                'east': {'texture': '#t', 'uv': [0, 0, L, h]}, 'west': {'texture': '#t', 'uv': [0, 0, L, h]}}
+    out = []
+    for frm, to in (([2, 1, z0], [14, 2, z1]), ([1, 1, z0], [2, 5, z1]), ([14, 1, z0], [15, 5, z1])):
+        out.append({'from': frm, 'to': to, 'rotation': rot45, 'faces': faces(to[0] - frm[0], to[1] - frm[1])})
+    return out
+
+
+screw = trough_piece(-3.3137, 8) + trough_piece(8, 19.3137)
 model('archimedes_screw_segment', {'parent': 'minecraft:block/block', 'textures': {'particle': WOOD, 't': WOOD},
                                    'elements': screw})
 
@@ -341,6 +352,7 @@ LANG = {
     'createaquaeductus.status.outlet_full': 'Waiting: the tank in front is full',
     'createaquaeductus.status.overstressed': 'Overstressed',
     'createaquaeductus.status.backwards': 'Turning backwards: reverse the rotation',
+    'createaquaeductus.status.obstructed': 'Blocked: a solid block stands where the screw slants past it',
     'createaquaeductus.noria.turning': 'Turning in the current',
     'createaquaeductus.noria.no_current': 'Needs moving water 3 blocks below the hub',
     'createaquaeductus.noria.blocked': 'The wheel is blocked',
@@ -456,7 +468,8 @@ ENTRIES = [
         'down, where the aqueduct or tank goes. Then hold screw sections and '
         'right-click the head: each click adds a section at the bottom end, until it reaches the water.',
         'Turn it with a shaft into either side of the head: a pair of bevel gears inside turns the screw. It needs 1 '
-        'stress unit per RPM for each block it lifts, and moves 2 mB per tick for each RPM.'],
+        'stress unit per RPM for each block it lifts, and moves 2 mB per tick for each RPM. The screw slants past the '
+        'corners of the blocks beside its slope: keep them clear of anything solid, or it will not turn.'],
      ['archimedes_screw', 'archimedes_screw_segment']),
     ('lifting', 'chain_pump', 'Chain Pump', f'{MOD}:chain_pump', None, [
         'The square-pallet chain pump of Chinese farmers, the dragon backbone. Wooden paddles between two endless chains '

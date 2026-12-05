@@ -139,7 +139,7 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 
 	/** The funnel, in the wheel's frame: centred over the outlet block beside the wheel, standing on its top. */
 	private static final float FUNNEL_Z = 1.0f, FUNNEL_BOTTOM = NoriaBlock.OUTLET_HEIGHT + 0.5f, FUNNEL_TOP = FUNNEL_BOTTOM + 0.7f,
-		FUNNEL_TOP_HALF = 0.48f, FUNNEL_WATER = FUNNEL_BOTTOM + 0.45f;
+		FUNNEL_TOP_HALF = 0.48f, FUNNEL_WATER = FUNNEL_BOTTOM + 0.49f;
 
 	/**
 	 * A wooden funnel beside the top of the wheel, standing on the aqueduct (or tank) one block below the top: the tubes pour
@@ -174,8 +174,15 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 				}
 		}
 		// an iron band round the top
-		Draw.vessel(ms, vc, iron, -FUNNEL_TOP_HALF - 0.01f, FUNNEL_TOP - 0.06f, -FUNNEL_TOP_HALF - 0.01f, FUNNEL_TOP_HALF + 0.01f,
-			FUNNEL_TOP - 0.02f, FUNNEL_TOP_HALF + 0.01f, false, 0xFF8A8A90, light);
+		// (standing clear of the boards, so it doesn't flicker against them)
+		Draw.box(ms, vc, iron, -FUNNEL_TOP_HALF - 0.03f, FUNNEL_TOP - 0.065f, -FUNNEL_TOP_HALF - 0.03f, FUNNEL_TOP_HALF + 0.03f,
+			FUNNEL_TOP - 0.025f, -FUNNEL_TOP_HALF + 0.005f, 0xFF8A8A90, light);
+		Draw.box(ms, vc, iron, -FUNNEL_TOP_HALF - 0.03f, FUNNEL_TOP - 0.065f, FUNNEL_TOP_HALF - 0.005f, FUNNEL_TOP_HALF + 0.03f,
+			FUNNEL_TOP - 0.025f, FUNNEL_TOP_HALF + 0.03f, 0xFF8A8A90, light);
+		Draw.box(ms, vc, iron, -FUNNEL_TOP_HALF - 0.03f, FUNNEL_TOP - 0.065f, -FUNNEL_TOP_HALF + 0.005f, -FUNNEL_TOP_HALF + 0.005f,
+			FUNNEL_TOP - 0.025f, FUNNEL_TOP_HALF - 0.005f, 0xFF8A8A90, light);
+		Draw.box(ms, vc, iron, FUNNEL_TOP_HALF - 0.005f, FUNNEL_TOP - 0.065f, -FUNNEL_TOP_HALF + 0.005f, FUNNEL_TOP_HALF + 0.03f,
+			FUNNEL_TOP - 0.025f, FUNNEL_TOP_HALF - 0.005f, 0xFF8A8A90, light);
 		// the spout: a short square pipe into the aqueduct's channel
 		Draw.vessel(ms, vc, plank, -0.16f, FUNNEL_BOTTOM - 0.2f, -0.16f, 0.16f, FUNNEL_BOTTOM, 0.16f, false, WHITE, light);
 		// four posts from the top course down to the corners of the aqueduct (its corner pillars come up to its top)
@@ -185,9 +192,11 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 				Draw.box(ms, vc, post, x - 0.05f, FUNNEL_BOTTOM, z - 0.05f, x + 0.05f, FUNNEL_TOP - 0.02f, z + 0.05f, WHITE, light);
 		if (!fluid.isEmpty()) {
 			VertexConsumer water = buffers.getBuffer(Sheets.translucentCullBlockSheet());
-			float wl = 0.16f + (FUNNEL_TOP_HALF - 0.16f) * (FUNNEL_WATER - FUNNEL_BOTTOM) / (FUNNEL_TOP - FUNNEL_BOTTOM) - t;
+			// right up to the inner face of the course the water stands in
+			int course = (int) ((FUNNEL_WATER - FUNNEL_BOTTOM) / h);
+			float wl = 0.16f + (FUNNEL_TOP_HALF - 0.16f) * (course + 1) / courses - t - 0.002f;
+			// one water level: the spout below it runs straight into the aqueduct's water, so no stream shows
 			Draw.surface(ms, water, Draw.still(fluid), -wl, -wl, wl, wl, FUNNEL_WATER, tint, light);
-			Draw.box(ms, water, Draw.flowing(fluid), -0.1f, FUNNEL_BOTTOM - 0.35f, -0.1f, 0.1f, FUNNEL_WATER, 0.1f, tint, light);
 		}
 		ms.popPose();
 	}

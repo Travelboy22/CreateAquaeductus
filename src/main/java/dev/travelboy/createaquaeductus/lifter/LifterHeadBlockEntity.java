@@ -27,7 +27,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 public class LifterHeadBlockEntity extends KineticBlockEntity {
 	public enum Status {
-		WORKING, NO_ROTATION, NO_BODY, TOO_TALL, NO_WATER, NO_OUTLET, OUTLET_FULL, OVERSTRESSED, BACKWARDS;
+		WORKING, NO_ROTATION, NO_BODY, TOO_TALL, NO_WATER, NO_OUTLET, OUTLET_FULL, OVERSTRESSED, BACKWARDS, OBSTRUCTED;
 
 		public String key() {
 			return "createaquaeductus.status." + name().toLowerCase(java.util.Locale.ROOT);
@@ -58,6 +58,8 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 	private Intake.Source source = Intake.Source.NONE;
 	private int lift;
 	private int scanCooldown;
+	/** A screw whose tube would pass through a solid block (see {@link #obstructed}). */
+	private boolean blocked;
 	private double flowCarry;
 	private int worldDrawn;
 	private int pourTicks;
@@ -166,6 +168,7 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			return;
 		Set<BlockPos> structure = new HashSet<>(body);
 		structure.add(worldPosition);
+		blocked = kind == LifterKind.ARCHIMEDES_SCREW && obstructed(structure);
 		source = body.isEmpty() ? Intake.Source.NONE : Intake.find(level, bottom, structure, kind.stats().minWaterBlocks(), kind);
 
 		float impact = computeImpact();
@@ -175,6 +178,25 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 				getOrCreateNetwork().updateStressFor(this, impact);
 			sendData();
 		}
+	}
+
+	/**
+	 * The screw's tube runs diagonally, so between each block of its body and the next it passes through the corners of
+	 * the two blocks beside that step: the one under the upper block and the one over the lower block. It won't turn while
+	 * anything solid stands there (the ground, a pillar): it would be grinding through it. Water and plants are fine.
+	 */
+	private boolean obstructed(Set<BlockPos> structure) {
+		BlockPos prev = worldPosition;
+		for (BlockPos next : body) {
+			for (BlockPos corner : new BlockPos[] { prev.below(), next.above() }) {
+				if (structure.contains(corner))
+					continue;
+				if (!level.getBlockState(corner).getCollisionShape(level, corner).isEmpty())
+					return true;
+			}
+			prev = next;
+		}
+		return false;
 	}
 
 	private float computeImpact() {
@@ -198,6 +220,8 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			now = Status.NO_BODY;
 		else if (lift > stats.maxLift())
 			now = Status.TOO_TALL;
+		else if (blocked)
+			now = Status.OBSTRUCTED;
 		else if (speed == 0)
 			now = Status.NO_ROTATION;
 		else if (isOverStressed())

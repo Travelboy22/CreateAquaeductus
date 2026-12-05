@@ -15,7 +15,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Turn it with a shaft into either side of the head: a pair of bevel gears inside turns the screw. It needs 1 stress unit per RPM for each block it lifts, and moves 2 mB per tick for each RPM."
+      "text": "Turn it with a shaft into either side of the head: a pair of bevel gears inside turns the screw. It needs 1 stress unit per RPM for each block it lifts, and moves 2 mB per tick for each RPM. The screw slants past the corners of the blocks beside its slope: keep them clear of anything solid, or it will not turn."
     },
     {
       "type": "patchouli:crafting",
