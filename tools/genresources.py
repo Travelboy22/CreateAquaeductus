@@ -389,15 +389,8 @@ shaped('vanilla', NO_TFC, 'chain_pump_segment', ['L L', 'LRL'], {'L': '#minecraf
 shaped('vanilla', NO_TFC, 'bucket_chain', ['CAC', 'LBL'], {'C': 'minecraft:chain', 'A': 'create:shaft', 'L': '#minecraft:planks', 'B': 'minecraft:bucket'})
 shaped('vanilla', NO_TFC, 'bucket_chain_segment', ['C', 'B', 'C'], {'C': 'minecraft:chain', 'B': 'minecraft:bucket'}, 2)
 
-# ---------------------------------------------------------------- default machine values (packs override these files)
-write(os.path.join(D, 'aquaeductus', 'archimedes_screw.json'),
-      {'max_lift': 6, 'flow_per_rpm': 2.0, 'stress_per_block': 1.0, 'min_water_blocks': 2, 'drain_world_water': False})
-write(os.path.join(D, 'aquaeductus', 'chain_pump.json'),
-      {'max_lift': 8, 'flow_per_rpm': 1.25, 'stress_per_block': 1.0, 'min_water_blocks': 2, 'drain_world_water': False})
-write(os.path.join(D, 'aquaeductus', 'bucket_chain.json'),
-      {'max_lift': 16, 'flow_per_rpm': 0.5, 'stress_per_block': 1.5, 'min_water_blocks': 2, 'drain_world_water': False})
-write(os.path.join(D, 'aquaeductus', 'noria.json'), {'flow': 10, 'min_current_blocks': 1, 'rpm': 2, 'drain_world_water': False})
-write(os.path.join(D, 'aquaeductus', 'cistern.json'), {'capacity': 8000})
+# Machine values come from the common config (AqConfig). The mod ships no data/createaquaeductus/aquaeductus files:
+# a pack adds them only to override single fields per world (see the README).
 
 # ---------------------------------------------------------------- lang
 LANG = {
@@ -430,6 +423,20 @@ LANG = {
     'createaquaeductus.goggles.flow': 'Flow: %s mB/s',
     'createaquaeductus.tooltip.lifter': 'Hold a section and right-click the head to extend the body downwards.',
 }
+# names on NeoForge's config screen (Mods list, Config); the tooltips there are the comments in the config files
+for _k, _v in {
+    'machines': 'Machines', 'archimedes_screw': 'Archimedes Screw', 'chain_pump': 'Chain Pump', 'bucket_chain': 'Bucket Chain',
+    'noria': 'Noria', 'cistern': 'Cistern', 'rules': 'Rules', 'visuals': 'Visuals',
+    'maxLift': 'Highest lift (blocks)', 'flowPerRpm': 'Flow per RPM (mB per tick)', 'stressPerBlock': 'Stress per block of lift',
+    'minWaterBlocks': 'Water blocks needed at the bottom', 'drainWorldWater': 'Use up world water',
+    'flow': 'Flow (mB per tick)', 'minCurrentBlocks': 'Moving water blocks needed', 'rpm': 'Drawn speed (RPM)',
+    'capacity': 'Capacity (mB)', 'intakeSourceBlocksOnly': 'Only source blocks feed lifters',
+    'feedTfcAqueducts': 'Machines feed TFC aqueducts', 'bucketChainFromCisterns': 'Bucket chains draw from cisterns',
+    'bucketChainFromAqueductWells': 'Bucket chains draw from Aqueduct Wells',
+    'waterEffects': 'Water in machines and streams', 'noriaDrips': 'Noria drips',
+}.items():
+    LANG[f'createaquaeductus.configuration.{_k}'] = _v
+LANG['createaquaeductus.configuration.title'] = 'Create: Aquaeductus'
 write(os.path.join(A, 'lang', 'en_us.json'), LANG)
 print('resources generated')
 

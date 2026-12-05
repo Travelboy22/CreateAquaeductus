@@ -17,8 +17,9 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraftforge.event.AddReloadListenerEvent;
 
 /**
- * Every machine number of the mod, loaded from datapacks so packs and KubeJS can change them.
- * Files live at {@code data/createaquaeductus/aquaeductus/<name>.json}; a field left out keeps its default.
+ * Every machine number of the mod. The base values come from the common config ({@link AqConfig}); a datapack (or KubeJS)
+ * can override single fields per world with a file {@code data/createaquaeductus/aquaeductus/<name>.json}, where a field left
+ * out keeps the config value. The mod ships no such files.
  * The values are read on the server only. Block entities send what the client needs (stress, flow) in their sync data.
  */
 public final class AqStats {
@@ -67,6 +68,8 @@ public final class AqStats {
 	private static Lifter screw = SCREW_DEFAULT, chainPump = CHAIN_PUMP_DEFAULT, bucketChain = BUCKET_CHAIN_DEFAULT;
 	private static Noria noria = NORIA_DEFAULT;
 	private static Cistern cistern = CISTERN_DEFAULT;
+	/** The datapack files from the last reload, kept so a config change can be merged with them again. */
+	private static Map<ResourceLocation, JsonElement> files = Map.of();
 
 	public static Lifter screw() { return screw; }
 	public static Lifter chainPump() { return chainPump; }
@@ -78,29 +81,35 @@ public final class AqStats {
 		event.addListener(new Loader());
 	}
 
+	/** Works the values out again from the config and the last datapack files. Called on reload and on config changes. */
+	public static synchronized void rebuild() {
+		screw = read("archimedes_screw", Lifter.codec(AqConfig.screw()), AqConfig.screw());
+		chainPump = read("chain_pump", Lifter.codec(AqConfig.chainPump()), AqConfig.chainPump());
+		bucketChain = read("bucket_chain", Lifter.codec(AqConfig.bucketChain()), AqConfig.bucketChain());
+		noria = read("noria", Noria.codec(AqConfig.noria()), AqConfig.noria());
+		cistern = read("cistern", Cistern.codec(AqConfig.cistern()), AqConfig.cistern());
+		CreateAquaeductus.LOGGER.info("Aquaeductus machine values: screw {}, chain pump {}, bucket chain {}, noria {}, cistern {}",
+			screw, chainPump, bucketChain, noria, cistern);
+	}
+
+	private static <T> T read(String name, Codec<T> codec, T fallback) {
+		JsonElement json = files.get(CreateAquaeductus.id(name));
+		if (json == null)
+			return fallback;
+		return codec.parse(JsonOps.INSTANCE, json)
+			.resultOrPartial(err -> CreateAquaeductus.LOGGER.error("Bad aquaeductus/{}.json: {}", name, err))
+			.orElse(fallback);
+	}
+
 	private static final Gson GSON = new GsonBuilder().create();
 
 	private static final class Loader extends SimpleJsonResourceReloadListener {
 		Loader() { super(GSON, "aquaeductus"); }
 
 		@Override
-		protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager rm, ProfilerFiller profiler) {
-			screw = read(files, "archimedes_screw", Lifter.codec(SCREW_DEFAULT), SCREW_DEFAULT);
-			chainPump = read(files, "chain_pump", Lifter.codec(CHAIN_PUMP_DEFAULT), CHAIN_PUMP_DEFAULT);
-			bucketChain = read(files, "bucket_chain", Lifter.codec(BUCKET_CHAIN_DEFAULT), BUCKET_CHAIN_DEFAULT);
-			noria = read(files, "noria", Noria.codec(NORIA_DEFAULT), NORIA_DEFAULT);
-			cistern = read(files, "cistern", Cistern.codec(CISTERN_DEFAULT), CISTERN_DEFAULT);
-			CreateAquaeductus.LOGGER.info("Loaded Aquaeductus machine values: screw {}, chain pump {}, bucket chain {}, noria {}, cistern {}",
-				screw, chainPump, bucketChain, noria, cistern);
-		}
-
-		private static <T> T read(Map<ResourceLocation, JsonElement> files, String name, Codec<T> codec, T fallback) {
-			JsonElement json = files.get(CreateAquaeductus.id(name));
-			if (json == null)
-				return fallback;
-			return codec.parse(JsonOps.INSTANCE, json)
-				.resultOrPartial(err -> CreateAquaeductus.LOGGER.error("Bad aquaeductus/{}.json: {}", name, err))
-				.orElse(fallback);
+		protected void apply(Map<ResourceLocation, JsonElement> loaded, ResourceManager rm, ProfilerFiller profiler) {
+			files = Map.copyOf(loaded);
+			rebuild();
 		}
 	}
 }

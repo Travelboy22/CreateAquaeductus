@@ -7,6 +7,7 @@ import com.simibubi.create.api.stress.BlockStressValues;
 
 import dev.travelboy.createaquaeductus.book.AqBook;
 import dev.travelboy.createaquaeductus.client.AqClient;
+import dev.travelboy.createaquaeductus.data.AqConfig;
 import dev.travelboy.createaquaeductus.data.AqStats;
 import dev.travelboy.createaquaeductus.registry.AqBlockEntities;
 import dev.travelboy.createaquaeductus.registry.AqBlocks;
@@ -26,6 +27,7 @@ public class CreateAquaeductus {
 
 	public CreateAquaeductus() {
 		IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+		AqConfig.register(modBus);
 		AqBlocks.BLOCKS.register(modBus);
 		AqBlocks.ITEMS.register(modBus);
 		AqBlockEntities.TYPES.register(modBus);

@@ -34,11 +34,12 @@ public final class AqAqueducts {
 	/**
 	 * Keeps the aqueduct at {@code pos} full of {@code fluid}, fed from its side {@code towardsMachine}. Returns true when it
 	 * takes the water: its end towards the machine is open (TFC opens the far side of the last block of a line) and it can
-	 * hold the fluid, or it is already full of it from somewhere else.
+	 * hold the fluid, or it is already full of it from somewhere else. Always false when the pack turned
+	 * {@code feedTfcAqueducts} off. {@code machinePos} and {@code machine} only name the feeder for the aqueductFed hook.
 	 */
-	public static boolean feed(Level level, BlockPos pos, Direction towardsMachine, Fluid fluid) {
+	public static boolean feed(Level level, BlockPos pos, Direction towardsMachine, Fluid fluid, BlockPos machinePos, String machine) {
 		BlockState state = level.getBlockState(pos);
-		if (!isAqueduct(state) || fluid == Fluids.EMPTY)
+		if (!isAqueduct(state) || fluid == Fluids.EMPTY || !AqConfig.feedAqueducts())
 			return false;
 		BooleanProperty open = PipeBlock.PROPERTY_BY_DIRECTION.get(towardsMachine);
 		Property<?> held = fluidProperty(state);
@@ -56,6 +57,8 @@ public final class AqAqueducts {
 		full = full.setValue(HorizontalDirectionalBlock.FACING, towardsMachine);
 		level.setBlockAndUpdate(pos, full);
 		WaterworksTrigger.fireNear(level, pos, "aqueduct_fed");
+		if (level instanceof net.minecraft.server.level.ServerLevel server)
+			dev.travelboy.createaquaeductus.api.AquaeductusEvents.aqueductFed(server, machinePos, machine, pos, fluid);
 		// let the water spill out of the open far end, the way TFC does when an aqueduct fills
 		Fluid type = full.getFluidState().getType();
 		if (type != Fluids.EMPTY)
