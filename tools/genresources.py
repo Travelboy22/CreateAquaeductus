@@ -159,6 +159,15 @@ def trough_piece(z0, z1):
 screw = trough_piece(-3.3137, 8) + trough_piece(8, 19.3137)
 # the head's piece: along the same axis, from 0.32 to 0.707 blocks behind the head's middle
 SCREW_HEAD_TROUGH = trough_piece(8 + 0.32 * 16, 8 + 0.70711 * 16)
+# its upper end is closed: the floor and walls get end faces, and a board stands across the end, below the lip the water
+# spills over onto the chute
+for e in SCREW_HEAD_TROUGH:
+    h = e['to'][1] - e['from'][1]
+    e['faces']['north'] = {'texture': '#t', 'uv': [0, 0, e['to'][0] - e['from'][0], h]}
+_z0 = 8 + 0.32 * 16
+SCREW_HEAD_TROUGH.append({'from': [1, 0, _z0], 'to': [15, 3, _z0 + 1], 'rotation': rot45,
+                          'faces': {f: {'texture': '#t', 'uv': [0, 0, 14 if f in ('north', 'south', 'up', 'down') else 1, 3 if f in ('north', 'south', 'east', 'west') else 1]}
+                                    for f in ('north', 'south', 'east', 'west', 'up', 'down')}})
 _head = json.load(open(os.path.join(A, 'models', 'block', 'archimedes_screw.json')))
 for suffix in ('', '_short'):
     path = os.path.join(A, 'models', 'block', 'archimedes_screw' + suffix + '.json')
