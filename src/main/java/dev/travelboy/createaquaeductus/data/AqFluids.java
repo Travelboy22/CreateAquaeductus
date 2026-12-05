@@ -8,8 +8,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.LiquidBlockContainer;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
@@ -57,30 +55,5 @@ public final class AqFluids {
 	@Nullable
 	public static IFluidHandler handler(Level level, BlockPos pos, @Nullable Direction side) {
 		return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
-	}
-
-	/**
-	 * Puts one block of the fluid into the world at pos: as a source block in an empty or replaceable spot (or over a
-	 * flowing fluid), or into a block that holds liquids (waterloggable blocks, TFC aqueducts).
-	 * Returns false when the spot already holds that fluid's source or can't take it.
-	 */
-	public static boolean placeSource(Level level, BlockPos pos, Fluid fluid) {
-		if (!(fluid instanceof FlowingFluid flowing))
-			return false;
-		FluidState source = flowing.getSource(false);
-		BlockState there = level.getBlockState(pos);
-		FluidState existing = there.getFluidState();
-		if (existing.isSource() && existing.getType().isSame(fluid))
-			return false;
-		if (there.getBlock() instanceof LiquidBlockContainer container && !there.isAir()) {
-			if (existing.isEmpty() && container.canPlaceLiquid(null, level, pos, there, fluid))
-				return container.placeLiquid(level, pos, there, source);
-			if (!there.canBeReplaced(fluid))
-				return false;
-		}
-		if (there.isAir() || there.canBeReplaced(fluid) || (!existing.isEmpty() && !existing.isSource() && there.canBeReplaced())) {
-			return level.setBlock(pos, source.createLegacyBlock(), 3);
-		}
-		return false;
 	}
 }

@@ -1,4 +1,4 @@
-"""Generates the mod's JSON resources (blockstates, models, loot tables, tags, recipes, default machine values, lang).
+"""Generates the mod's JSON resources (blockstates, models, loot tables, tags, recipes, lang, guide book).
 
 Run from the project folder:  python -I tools/genresources.py
 Hand-written files are not touched; everything this script writes is listed in GENERATED below.
@@ -323,7 +323,6 @@ ING = {
     'mortar': [opt('tfc:mortar')],
     'lumber': [opt('#tfc:lumber')],
     'bronze_sheets': [opt('tfc:metal/sheet/bronze'), opt('tfc:metal/sheet/bismuth_bronze'), opt('tfc:metal/sheet/black_bronze')],
-    'copper_sheets': [opt('tfc:metal/sheet/copper')],
     'axles': [opt('#tfc:axles')],
     'lifter_chains': [opt('tfc:metal/chain/wrought_iron'), opt('tfc:metal/chain/steel')],
     'lifter_buckets': [opt('tfc:wooden_bucket')],
