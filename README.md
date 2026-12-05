@@ -114,7 +114,7 @@ leaves out keeps its default.
   fluids they may carry but never take from the world.
 - Items and blocks: `createaquaeductus:lifters`, `createaquaeductus:lifter_segments`.
 - Recipe ingredients (TFC recipes): `createaquaeductus:ingredients/*`: `aqueduct_bricks`, `mortar`, `lumber`,
-  `bronze_sheets`, `copper_sheets`, `axles`, `lifter_chains`, `lifter_buckets`, `noria_pots`, `ropes`.
+  `bronze_sheets`, `axles`, `lifter_chains`, `lifter_buckets`, `noria_pots`, `ropes`.
 
 **Recipes:** `createaquaeductus:tfc/<block>` with TerraFirmaCraft, `createaquaeductus:vanilla/<block>` without it.
 
