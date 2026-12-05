@@ -8,6 +8,8 @@ import com.mojang.math.Axis;
 import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 
+import dev.travelboy.createaquaeductus.data.AqAqueducts;
+import dev.travelboy.createaquaeductus.lifter.LifterHeadBlock;
 import dev.travelboy.createaquaeductus.lifter.LifterHeadBlockEntity;
 import dev.travelboy.createaquaeductus.lifter.LifterKind;
 import net.createmod.catnip.animation.AnimationTickHolder;
@@ -73,6 +75,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 
 		if (be.isPouring() && !be.shownFluid().isEmpty())
 			renderPour(be, ms, buffers, facing, light);
+		renderEndBoard(be, ms, vc, facing, state);
 	}
 
 	private static int lightAt(LifterHeadBlockEntity be, BlockPos pos) {
@@ -452,7 +455,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 			// mouth up: it scooped its water at the bottom and carries it brim-full until it tips over the top
 			boolean tipping = water != null && p[0] > -0.1f && uy < 0.6f && uy > -0.7f && uz < 0;
 			if (water != null && uy > 0.25f)
-				Draw.surface(ms, water, Draw.still(fluid), -0.15f, -0.12f, 0.15f, 0.12f, 0.09f - (tipping ? 0.06f : 0), tint, light);
+				Draw.surface(ms, water, Draw.still(fluid), -0.13f, -0.1f, 0.13f, 0.1f, 0.09f - (tipping ? 0.06f : 0), tint, light);
 			// tipping over the front of the drum: the water runs over its lower lip (local +y at the forward wall, -z here)
 			if (tipping)
 				Draw.flow(ms, water, Draw.flowing(fluid), 0.13f, 0.02f, 0.06f, -0.17f, 0.12f, tint, light);
@@ -463,11 +466,17 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 				// the lip's position: local (y 0.12, z -0.17) turned by the bucket's angle about x
 				float lipY = p[0] + 0.12f * c + 0.17f * sn, lipZ = p[1] + 0.12f * sn - 0.17f * c;
 				if (lipY > CHUTE_BUCKET + 0.02f) {
-					// an arc of water off the lip, forward and down onto the chute in front, and the column where it lands
+					// One stream of water from the bucket's lip down onto the chute in front: a thick band that starts at the
+					// lip and moves with it, its flowing texture running from the lip downwards.
 					float landZ = Math.min(lipZ - 0.08f, -0.5f), landY = CHUTE_BUCKET + 0.02f;
-					Draw.flow(ms, water, Draw.flowing(fluid), 0.11f, lipZ, lipY, landZ, landY, tint, light);
-					Draw.box(ms, water, Draw.flowing(fluid), -0.1f, landY, landZ - 0.035f, 0.1f, Math.min(lipY, landY + 0.18f), landZ + 0.035f, tint,
-						light);
+					float dy = lipY - landY, dzz = lipZ - landZ;
+					float len = (float) Math.sqrt(dy * dy + dzz * dzz);
+					ms.pushPose();
+					ms.translate(0, landY, landZ);
+					// turn local +y to point from the landing up to the lip
+					ms.mulPose(Axis.XP.rotationDegrees((float) Math.toDegrees(Math.atan2(dzz, dy))));
+					Draw.box(ms, water, Draw.flowing(fluid), -0.1f, 0, -0.035f, 0.1f, len, 0.035f, tint, light);
+					ms.popPose();
 				}
 			}
 		}
@@ -499,12 +508,46 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 	}
 
 	private static void bucket(PoseStack ms, VertexConsumer vc, TextureAtlasSprite side, TextureAtlasSprite hoop, int light) {
-		// open at the top, so the water inside shows
-		Draw.vessel(ms, vc, side, -0.16f, -0.13f, -0.13f, 0.16f, 0.11f, 0.13f, true, WHITE, light);
-		Draw.vessel(ms, vc, hoop, -0.17f, 0.02f, -0.14f, 0.17f, 0.06f, 0.14f, false, WHITE, light);
+		// open at the top, so the water inside shows; walls and floor of real boards, with an iron hoop round the outside
+		float x = 0.16f, z = 0.13f, t = 0.028f;
+		Draw.box(ms, vc, side, -x, -0.13f, -z, x, 0.11f, -z + t, WHITE, light);
+		Draw.box(ms, vc, side, -x, -0.13f, z - t, x, 0.11f, z, WHITE, light);
+		Draw.box(ms, vc, side, -x, -0.13f, -z + t, -x + t, 0.11f, z - t, WHITE, light);
+		Draw.box(ms, vc, side, x - t, -0.13f, -z + t, x, 0.11f, z - t, WHITE, light);
+		Draw.box(ms, vc, side, -x + t, -0.13f, -z + t, x - t, -0.1f, z - t, WHITE, light);
+		float hx = x + 0.015f, hz = z + 0.015f, ht = 0.02f;
+		Draw.box(ms, vc, hoop, -hx, 0.02f, -hz, hx, 0.06f, -hz + ht, WHITE, light);
+		Draw.box(ms, vc, hoop, -hx, 0.02f, hz - ht, hx, 0.06f, hz, WHITE, light);
+		Draw.box(ms, vc, hoop, -hx, 0.02f, -hz + ht, -hx + ht, 0.06f, hz - ht, WHITE, light);
+		Draw.box(ms, vc, hoop, hx - ht, 0.02f, -hz + ht, hx, 0.06f, hz - ht, WHITE, light);
 	}
 
 	// ------------------------------------------------------------------ pouring out of the head
+
+	/**
+	 * A TFC aqueduct is open at both ends; the one under the chute faces the empty space under the head. A wooden board hung
+	 * from the chute closes it, so the water in the aqueduct ends against something.
+	 */
+	private void renderEndBoard(LifterHeadBlockEntity be, PoseStack ms, VertexConsumer vc, Direction facing, BlockState state) {
+		if (state.getValue(LifterHeadBlock.SHORT_CHUTE))
+			return;
+		BlockPos out = be.kind().outlet(be.getBlockPos(), facing);
+		if (!AqAqueducts.isAqueduct(be.getLevel().getBlockState(out)))
+			return;
+		TextureAtlasSprite plank = Draw.sprite("minecraft:block/spruce_planks");
+		TextureAtlasSprite post = Draw.sprite("minecraft:block/stripped_spruce_log");
+		int l = lightAt(be, be.getBlockPos().below());
+		ms.pushPose();
+		ms.translate(0.5, 0.5, 0.5);
+		ms.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+		// the board against the aqueduct's end (front = -z), from its channel's floor up to the chute
+		Draw.box(ms, vc, plank, -0.32f, -0.92f, -0.5f, 0.32f, -0.5f, -0.45f, WHITE, l);
+		// two battens across its back (not where a bucket chain's shaft frame stands right behind it)
+		if (be.kind() != LifterKind.BUCKET_CHAIN)
+			for (float y : new float[] { -0.85f, -0.62f })
+				Draw.box(ms, vc, post, -0.3f, y, -0.45f, 0.3f, y + 0.07f, -0.42f, WHITE, l);
+		ms.popPose();
+	}
 
 	/** The top of the chute in each head (relative to its middle): on the floor, or at mid height for the bucket chain. */
 	private static final float CHUTE_FLOOR = -0.4375f, CHUTE_BUCKET = -0.0625f;
@@ -537,8 +580,11 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 			}
 			case BUCKET_CHAIN -> -0.44f;
 		};
-		Draw.flow(ms, vc, flow, 0.18f, start, top, -0.87f, top - 0.01f, tint, light);
-		Draw.box(ms, vc, flow, -0.16f, -0.66f, -0.93f, 0.16f, top, -0.85f, tint, light);
+		// with a bucket chain right in front the chute stops at the head's face, and the water falls straight from there
+		boolean shortChute = be.getBlockState().getValue(LifterHeadBlock.SHORT_CHUTE);
+		float end = shortChute ? -0.5f : -0.87f;
+		Draw.flow(ms, vc, flow, 0.18f, start, top, end, top - 0.01f, tint, light);
+		Draw.box(ms, vc, flow, -0.16f, -0.66f, end - 0.06f, 0.16f, top, end + 0.02f, tint, light);
 		ms.popPose();
 	}
 

@@ -125,7 +125,9 @@ sign(ox + 7, 3, 'Bucket Chain', 'Buckets tip over', 'onto the chute,', 'into an 
 # ---------------------------------------------------------------- D: screw into a cistern, a bucket chain on from it
 ox = 42
 lifter(ox, 'archimedes_screw', (4, 3, 13), 2)          # bottom end at (4, 1, 15)
-pond(ox, 2, 6, 14, 17)                                   # (reaching under the screw's slant: no ground in its way)
+pond(ox, 2, 6, 14, 17)
+# a bucket chain stands right in front of this head: its chute stops at the head's face
+b.set(at(ox, (4, 3, 13)), state(f'{MOD}:archimedes_screw', facing='north', short_chute=True))                                   # (reaching under the screw's slant: no ground in its way)
 b.set(at(ox, (4, 2, 12)), CISTERN)                       # under the screw's chute; also the bucket chain's bottom section
 lifter(ox, 'bucket_chain', (4, 6, 12), 3)              # (4, 5..3, 12), then the cistern
 for x in range(5, 8):

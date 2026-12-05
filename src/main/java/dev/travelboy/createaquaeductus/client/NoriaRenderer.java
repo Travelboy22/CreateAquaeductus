@@ -131,7 +131,9 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 				float mx = radial.x * pr + mouth.x * TUBE_LEN, my = radial.y * pr + mouth.y * TUBE_LEN, mz = pz + mouth.z * TUBE_LEN;
 				// the mouth seen from outside the wheel (not turning)
 				float wx = mx * cw - my * sw, wy = mx * sw + my * cw;
-				if (Math.abs(wx) < FUNNEL_TOP_HALF - 0.08f && wy > FUNNEL_TOP && Math.abs(mz - side * FUNNEL_Z) < FUNNEL_TOP_HALF - 0.05f)
+				// only while the whole gush lands inside the funnel's top course (inner half 0.41, the gush 0.08 either side)
+				float inner = FUNNEL_TOP_HALF - 0.07f - 0.1f;
+				if (Math.abs(wx) < inner && wy > FUNNEL_TOP && Math.abs(mz - side * FUNNEL_Z) < inner)
 					gushes.add(new float[] { wx, wy, mz });
 			}
 			// fresh out of the river, the lower tubes still run with water

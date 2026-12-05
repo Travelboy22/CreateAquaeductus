@@ -1,19 +1,35 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,short_chute=false": {
       "model": "createaquaeductus:block/archimedes_screw",
       "y": 0
     },
-    "facing=east": {
+    "facing=north,short_chute=true": {
+      "model": "createaquaeductus:block/archimedes_screw_short",
+      "y": 0
+    },
+    "facing=east,short_chute=false": {
       "model": "createaquaeductus:block/archimedes_screw",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,short_chute=true": {
+      "model": "createaquaeductus:block/archimedes_screw_short",
+      "y": 90
+    },
+    "facing=south,short_chute=false": {
       "model": "createaquaeductus:block/archimedes_screw",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,short_chute=true": {
+      "model": "createaquaeductus:block/archimedes_screw_short",
+      "y": 180
+    },
+    "facing=west,short_chute=false": {
       "model": "createaquaeductus:block/archimedes_screw",
+      "y": 270
+    },
+    "facing=west,short_chute=true": {
+      "model": "createaquaeductus:block/archimedes_screw_short",
       "y": 270
     }
   }

@@ -65,6 +65,21 @@ def knee(x0, x1, y0, y1, z0, z1, angle):
     return el([x0, y0, z0], [x1, y1, z1], '#post', {'origin': [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], 'axis': 'z', 'angle': angle})
 
 
+def short(chute):
+    """The same chute stopping at the head's front face (for a head with a bucket chain right in front of it)."""
+    out = []
+    for e in chute:
+        e = json.loads(json.dumps(e))
+        if e['from'][2] < 0:
+            cut = -e['from'][2]
+            e['from'][2] = 0
+            for f in e['faces'].values():
+                if 'uv' in f:
+                    f['uv'] = [f['uv'][0], f['uv'][1], f['uv'][2], max(f['uv'][1] + 1, f['uv'][3] - cut)]
+        out.append(e)
+    return out
+
+
 def timber_head(name, chute):
     els = []
     for x in (1, 13):
@@ -84,9 +99,10 @@ def timber_head(name, chute):
     for x0, x1 in ((0.5, 3), (13, 15.5)):
         els += [el([x0, 4, 3], [x1, 6, 13], '#bearing'), el([x0, 10, 3], [x1, 12, 13], '#bearing'),
                 el([x0, 6, 4.5], [x1, 10, 6], '#bearing'), el([x0, 6, 10], [x1, 10, 11.5], '#bearing')]
-    model(name, {'parent': 'minecraft:block/block',
-                 'textures': {'particle': WOOD, 'frame': WOOD, 'post': LOG, 'cap': BEARING, 'bearing': BEARING, 'spout': WOOD},
-                 'elements': els + chute})
+    for suffix, c in (('', chute), ('_short', short(chute))):
+        model(name + suffix, {'parent': 'minecraft:block/block',
+                              'textures': {'particle': WOOD, 'frame': WOOD, 'post': LOG, 'cap': BEARING, 'bearing': BEARING, 'spout': WOOD},
+                              'elements': els + c})
 
 
 def spout(a, b, uv):
@@ -106,7 +122,8 @@ timber_head('chain_pump', FLOOR_CHUTE)
 timber_head('bucket_chain', [spout([5, 6, -6], [11, 7, 1], [0, 0, 6, 7]), spout([4, 6, -6], [5, 9, 1], [0, 0, 7, 3]),
                              spout([11, 6, -6], [12, 9, 1], [0, 0, 7, 3]), el([3, 4, 0], [13, 6, 2], '#bearing')])
 for name in ('archimedes_screw', 'chain_pump', 'bucket_chain'):
-    blockstate(name, {'variants': {f'facing={f}': {'model': f'{MOD}:block/{name}', 'y': y} for f, y in FACING_Y.items()}})
+    blockstate(name, {'variants': {f'facing={f},short_chute={sc}': {'model': f'{MOD}:block/{name}' + ('_short' if sc == 'true' else ''), 'y': y}
+                                   for f, y in FACING_Y.items() for sc in ('false', 'true')}})
     item_model(name, f'{MOD}:block/{name}')
 
 # ---------------------------------------------------------------- segments

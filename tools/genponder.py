@@ -284,6 +284,8 @@ def cistern():
     b.lifter('archimedes_screw', (4, 3, 5), 'north', 2, waterlogged_below=1)
     pool(b, 2, 6, 7, 8)
     b.set((4, 1, 4), BRICKS)
+    # the bucket chain stands right in front of the screw's head, so its chute stops at the head's face
+    b.set((4, 3, 5), state(f'{MOD}:archimedes_screw', facing='north', short_chute=True))
     b.set((4, 2, 4), CISTERN)
     b.set((4, 5, 4), state(f'{MOD}:bucket_chain', facing='north'))
     for y in (3, 4):
