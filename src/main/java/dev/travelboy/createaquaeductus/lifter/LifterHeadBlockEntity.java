@@ -232,20 +232,23 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 		}
 
 		Direction facing = facing();
-		BlockPos front = worldPosition.relative(facing);
+		BlockPos front = kind().outlet(worldPosition, facing);
 		if (AqAqueducts.isAqueduct(level.getBlockState(front))) {
 			// A TerraFirmaCraft aqueduct in front: the running machine is the water source at its open end, and the line
 			// carries everything it lifts. When the machine stops the aqueduct empties and the line drains.
 			if (now == Status.WORKING && AqAqueducts.feed(level, front, facing.getOpposite(), source.fluid())) {
 				moved = tank.getFluidAmount();
 				tank.setFluid(FluidStack.EMPTY);
+				// the aqueduct's open end under the head would spill there: stop it, where the chute runs
+				AqAqueducts.stopper(level, worldPosition.below(), true);
 			} else {
 				AqAqueducts.stopFeeding(level, front, facing.getOpposite());
+				AqAqueducts.stopper(level, worldPosition.below(), false);
 				if (now == Status.WORKING && tank.getFluidAmount() >= tank.getCapacity())
 					now = Status.NO_OUTLET;
 			}
 		} else if (!tank.isEmpty()) {
-			IFluidHandler target = AqFluids.handler(level, worldPosition.relative(facing), facing.getOpposite());
+			IFluidHandler target = AqFluids.handler(level, front, facing.getOpposite());
 			if (target != null) {
 				moved = target.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
 				if (moved > 0)
@@ -285,12 +288,16 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 	}
 
 	/**
-	 * The screw and the bucket chain lift whichever way they turn (the screw's flights suit its turning, the buckets tip into
-	 * the head's catch trough over the top either way). The chain pump only lifts when its paddles climb the trough: when the
-	 * chain wheel's underside, where the trough meets it, moves towards the head.
+	 * The screw lifts whichever way it turns (its flights suit its turning). The chain pump only lifts when its paddles climb
+	 * the trough; the bucket chain only when its buckets rise at the back and tip forward over the drum, into the outlet.
 	 */
 	public boolean liftsThisWay() {
-		return kind() != LifterKind.CHAIN_PUMP || chainSign() * getSpeed() > 0;
+		return switch (kind()) {
+			case ARCHIMEDES_SCREW -> true;
+			case CHAIN_PUMP -> chainSign() * getSpeed() > 0;
+			// the buckets must rise at the back, so they tip forward over the drum, out of the front of the head
+			case BUCKET_CHAIN -> chainSign() * getSpeed() < 0;
+		};
 	}
 
 	/**

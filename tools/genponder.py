@@ -218,15 +218,15 @@ def pool(b, x0, x1, z0, z1, y=1):
 
 
 # ---------------------------------------------------------------- the scenes
-# Every lifter pours into the block in front of its head. The structures hold a cistern there; with TerraFirmaCraft
+# Every lifter pours down its chute into the block in front of its head and one down. The structures hold a cistern there; with TerraFirmaCraft
 # loaded the scene swaps it for a short line of TFC aqueducts (AqPonderScenes.outlet), which is what you would really use.
 def archimedes_screw():
     # head at the top facing north (out to the cistern); the body runs south and down into the pond; shafts come in from the east
     b = Build((7, 7, 7))
     b.lifter('archimedes_screw', (3, 5, 1), 'north', 4, waterlogged_below=1)
     pool(b, 1, 5, 5, 6)
-    b.fill((3, 1, 0), (3, 4, 0), BRICKS)
-    b.set((3, 5, 0), CISTERN)
+    b.fill((3, 1, 0), (3, 3, 0), BRICKS)
+    b.set((3, 4, 0), CISTERN)
     for x in range(4, 7):
         b.set((x, 5, 1), shaft('x'))
     b.save('archimedes_screw', flip=True)
@@ -237,8 +237,8 @@ def chain_pump():
     # head (3,4,1); sections (3,3,2) upper, (3,3,3), (3,2,4) upper, (3,2,5), (3,1,6) upper in the pond
     b.lifter('chain_pump', (3, 4, 1), 'north', 5, waterlogged_below=1)
     pool(b, 1, 5, 5, 6)
-    b.fill((3, 1, 0), (3, 3, 0), BRICKS)
-    b.set((3, 4, 0), CISTERN)
+    b.fill((3, 1, 0), (3, 2, 0), BRICKS)
+    b.set((3, 3, 0), CISTERN)
     for x in range(4, 7):
         b.set((x, 4, 1), shaft('x'))
     b.save('chain_pump', flip=True)
@@ -253,8 +253,8 @@ def bucket_chain():
             if x in (1, 5) or z in (1, 5):
                 b.set((x, 1, z), BRICKS)
     pool(b, 2, 4, 2, 4)
-    b.fill((3, 2, 2), (3, 4, 2), BRICKS)
-    b.set((3, 5, 2), CISTERN)
+    b.fill((3, 1, 2), (3, 3, 2), BRICKS)
+    b.set((3, 4, 2), CISTERN)
     for x in range(4, 7):
         b.set((x, 5, 3), shaft('x'))
     b.save('bucket_chain', flip=True)
@@ -271,29 +271,31 @@ def noria():
             # flowing water, falling a little along the stream
             b.set((x, 1, z), state('water', level=min(7, 1 + z // 3)))
     b.set((4, 4, 4), state(f'{MOD}:noria', axis='x'))
-    b.fill((5, 2, 4), (5, 6, 4), BRICKS)
-    b.set((5, 7, 4), CISTERN)
+    # the outlet: one block below the top of the wheel, beside it (the funnel stands on it)
+    b.fill((5, 2, 4), (5, 5, 4), BRICKS)
+    b.set((5, 6, 4), CISTERN)
     b.save('noria')
 
 
 def cistern():
     # two screws in stages: the first fills the cistern, the second draws from it and lifts on
     b = Build((9, 7, 9))
+    # the first screw pours down its chute into the cistern in front and below; the second screw's bottom stands beside it
     b.lifter('archimedes_screw', (4, 3, 5), 'north', 2, waterlogged_below=1)
     pool(b, 2, 6, 7, 8)
-    b.fill((4, 1, 4), (4, 2, 4), BRICKS)
-    b.set((4, 3, 4), CISTERN)
-    b.lifter('archimedes_screw', (4, 5, 1), 'north', 2)
-    b.fill((4, 1, 0), (4, 4, 0), BRICKS)
-    b.set((4, 5, 0), CISTERN)
+    b.set((4, 1, 4), BRICKS)
+    b.set((4, 2, 4), CISTERN)
+    b.lifter('archimedes_screw', (4, 4, 1), 'north', 2)
+    b.fill((4, 1, 0), (4, 2, 0), BRICKS)
+    b.set((4, 3, 0), CISTERN)
     for x in range(5, 9):
         b.set((x, 3, 5), shaft('x'))
-        b.set((x, 5, 1), shaft('x'))
+        b.set((x, 4, 1), shaft('x'))
     # a comparator reading how full the cistern is
-    b.fill((3, 1, 4), (3, 2, 4), BRICKS)
-    b.set((3, 3, 4), state('comparator', facing='east', mode='compare', powered=False))
-    b.fill((2, 1, 4), (2, 2, 4), BRICKS)
-    b.set((2, 3, 4), state('redstone_lamp', lit=False))
+    b.set((3, 1, 4), BRICKS)
+    b.set((3, 2, 4), state('comparator', facing='east', mode='compare', powered=False))
+    b.set((2, 1, 4), BRICKS)
+    b.set((2, 2, 4), state('redstone_lamp', lit=False))
     b.save('cistern', flip=True)
 
 

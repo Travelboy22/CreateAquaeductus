@@ -80,6 +80,8 @@ def basin(ox, x0, x1, z0, z1):
             b.set(at(ox, (x, 1, z)), AIR)
 
 
+# Every lifter pours down a chute out of its head into the block in front and one down, where its aqueduct starts.
+
 # ---------------------------------------------------------------- A: Archimedes screw into a TFC aqueduct
 ox = 2
 lifter(ox, 'archimedes_screw', (4, 5, 10), 4)          # bottom end at (4, 1, 14)
@@ -88,8 +90,8 @@ for x in range(5, 8):                                    # the shaft comes in fr
     b.set(at(ox, (x, 5, 10)), shaft('x'))
 motor(ox, (8, 5, 10), 'west')
 pillar(ox, 8, 10, 4)
-aqueduct_line(ox, [(4, 5, z) for z in range(9, 5, -1)], 'north')
-basin(ox, 3, 5, 4, 6)
+aqueduct_line(ox, [(4, 4, z) for z in range(9, 5, -1)], 'north')
+basin(ox, 3, 5, 4, 5)
 sign(ox + 7, 3, 'Archimedes Screw', 'Bevel gears turn', 'it; it fills a', 'TFC aqueduct')
 
 # ---------------------------------------------------------------- B: chain pump into a Create fluid tank
@@ -100,8 +102,8 @@ for x in range(1, 4):
     b.set(at(ox, (x, 4, 10)), shaft('x'))
 motor(ox, (0, 4, 10), 'east')
 pillar(ox, 0, 10, 3)
-b.set(at(ox, (4, 4, 9)), state('create:fluid_tank', bottom=True, top=True, shape='window'))
-pillar(ox, 4, 9, 3)
+b.set(at(ox, (4, 3, 9)), state('create:fluid_tank', bottom=True, top=True, shape='window'))
+pillar(ox, 4, 9, 2)
 sign(ox + 7, 3, 'Chain Pump', 'Paddles climb', 'the trough into', 'a Create tank')
 
 # ---------------------------------------------------------------- C: bucket chain up a well into an aqueduct
@@ -114,33 +116,30 @@ for x in range(2, 7):
 pond(ox, 3, 5, 12, 13)
 for x in range(5, 8):
     b.set(at(ox, (x, 6, 12)), shaft('x'))
-motor(ox, (8, 6, 12), 'west')
+motor(ox, (8, 6, 12), 'west')                           # turning so the buckets rise at the back
 pillar(ox, 8, 12, 5)
-aqueduct_line(ox, [(4, 6, z) for z in range(11, 7, -1)], 'north')
-basin(ox, 3, 5, 6, 8)
-sign(ox + 7, 3, 'Bucket Chain', 'Buckets tip over', 'the drum into', 'an aqueduct')
+aqueduct_line(ox, [(4, 5, z) for z in range(11, 7, -1)], 'north')
+basin(ox, 3, 5, 6, 7)
+sign(ox + 7, 3, 'Bucket Chain', 'Buckets tip over', 'onto the chute,', 'into an aqueduct')
 
 # ---------------------------------------------------------------- D: two screws in stages, a cistern between them
 ox = 42
 lifter(ox, 'archimedes_screw', (4, 3, 13), 2)          # first stage, bottom end at (4, 1, 15)
 pond(ox, 2, 6, 15, 17)
-b.set(at(ox, (4, 3, 12)), CISTERN)
-pillar(ox, 4, 12, 2)
-lifter(ox, 'archimedes_screw', (4, 5, 9), 2)           # second stage draws from the cistern beside its bottom end
+b.set(at(ox, (4, 2, 12)), CISTERN)                       # under the first screw's chute
+lifter(ox, 'archimedes_screw', (4, 4, 9), 2)           # second stage: its bottom end (4, 2, 11) stands beside the cistern
 for x in range(5, 8):
     b.set(at(ox, (x, 3, 13)), shaft('x'))
-    b.set(at(ox, (x, 5, 9)), shaft('x'))
+    b.set(at(ox, (x, 4, 9)), shaft('x'))
 motor(ox, (8, 3, 13), 'west')
 pillar(ox, 8, 13, 2)
-motor(ox, (8, 5, 9), 'west')
-pillar(ox, 8, 9, 4)
-aqueduct_line(ox, [(4, 5, z) for z in range(8, 5, -1)], 'north')
+motor(ox, (8, 4, 9), 'west')
+pillar(ox, 8, 9, 3)
+aqueduct_line(ox, [(4, 3, z) for z in range(8, 5, -1)], 'north')
 basin(ox, 3, 5, 4, 5)
 # a comparator reading how full the cistern is
-b.set(at(ox, (3, 3, 12)), state('comparator', facing='east', mode='compare', powered=False))
-pillar(ox, 3, 12, 2)
-b.set(at(ox, (2, 3, 12)), state('redstone_lamp', lit=False))
-pillar(ox, 2, 12, 2)
+b.set(at(ox, (3, 2, 12)), state('comparator', facing='east', mode='compare', powered=False))
+b.set(at(ox, (2, 2, 12)), state('redstone_lamp', lit=False))
 sign(ox + 7, 3, 'Cistern', 'Two screws in', 'stages; a lamp', 'shows the level')
 
 # ---------------------------------------------------------------- E: noria in a stream, into an aqueduct
@@ -151,10 +150,10 @@ for z in range(3, 11):
         # two source blocks at the head of the stream; the rest flows, falling one level a block
         b.set(at(ox, (x, 1, z)), state('water', level=z - 3))
 b.set(at(ox, (4, 4, 7)), state(f'{MOD}:noria', axis='x'))
-# the tubes pour into an aqueduct beside the top of the wheel, three blocks above the hub
-aqueduct_line(ox, [(x, 7, 7) for x in range(5, 8)], 'east')
+# the tubes pour into a funnel standing on an aqueduct beside the wheel, one block below its top
+aqueduct_line(ox, [(x, 6, 7) for x in range(5, 8)], 'east')
 basin(ox, 8, 10, 6, 8)
-sign(ox + 7, 3, 'Noria', 'The stream turns', 'it; bamboo tubes', 'pour sideways')
+sign(ox + 7, 3, 'Noria', 'The stream turns', 'it; tubes dump', 'into a funnel')
 
 # ---------------------------------------------------------------- the ground everywhere else
 for x in range(W):

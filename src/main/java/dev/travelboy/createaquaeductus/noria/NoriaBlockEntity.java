@@ -219,7 +219,7 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 		Direction fed = null;
 		for (Direction.AxisDirection ad : Direction.AxisDirection.values()) {
 			Direction side = Direction.fromAxisAndDirection(axis(), ad);
-			BlockPos p = pos.above(NoriaBlock.RADIUS).relative(side);
+			BlockPos p = pos.above(NoriaBlock.OUTLET_HEIGHT).relative(side);
 			if (!AqAqueducts.isAqueduct(level.getBlockState(p)))
 				continue;
 			Fluid fluid = riverFluid == Fluids.EMPTY ? Fluids.WATER : riverFluid;
@@ -229,18 +229,12 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 				AqAqueducts.stopFeeding(level, p, side.getOpposite());
 		}
 		// stop the aqueduct's open end towards the wheel from pouring back down through it
-		BlockPos top = pos.above(NoriaBlock.RADIUS);
-		BlockState there = level.getBlockState(top);
-		boolean spout = there.is(dev.travelboy.createaquaeductus.registry.AqBlocks.NORIA_SPOUT.get());
-		if (fed != null && !spout && (there.isAir() || (there.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)))
-			level.setBlockAndUpdate(top, dev.travelboy.createaquaeductus.registry.AqBlocks.NORIA_SPOUT.get().defaultBlockState());
-		else if (fed == null && spout)
-			level.removeBlock(top, false);
+		AqAqueducts.stopper(level, pos.above(NoriaBlock.OUTLET_HEIGHT), fed != null);
 		Direction shown = fed;
 		if (shown == null && turning)
 			for (Direction.AxisDirection ad : Direction.AxisDirection.values()) {
 				Direction side = Direction.fromAxisAndDirection(axis(), ad);
-				if (AqFluids.handler(level, pos.above(NoriaBlock.RADIUS).relative(side), side.getOpposite()) != null) {
+				if (AqFluids.handler(level, pos.above(NoriaBlock.OUTLET_HEIGHT).relative(side), side.getOpposite()) != null) {
 					shown = side;
 					break;
 				}
@@ -254,7 +248,7 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 	private IFluidHandler outlet(Level level, BlockPos pos) {
 		for (Direction.AxisDirection ad : Direction.AxisDirection.values()) {
 			Direction side = Direction.fromAxisAndDirection(axis(), ad);
-			BlockPos p = pos.above(NoriaBlock.RADIUS).relative(side);
+			BlockPos p = pos.above(NoriaBlock.OUTLET_HEIGHT).relative(side);
 			IFluidHandler h = AqFluids.handler(level, p, side.getOpposite());
 			if (h != null)
 				return h;
@@ -267,7 +261,7 @@ public class NoriaBlockEntity extends BlockEntity implements IHaveGoggleInformat
 		tooltip.add(Component.literal("    ").append(Component.translatable("block.createaquaeductus.noria")).withStyle(ChatFormatting.GRAY));
 		tooltip.add(Component.literal("     ").append(Component.translatable(status.key()))
 			.withStyle(status == Status.TURNING ? ChatFormatting.AQUA : ChatFormatting.GOLD));
-		tooltip.add(Component.literal("     ").append(Component.translatable("createaquaeductus.goggles.lift", NoriaBlock.RADIUS * 2))
+		tooltip.add(Component.literal("     ").append(Component.translatable("createaquaeductus.goggles.lift", NoriaBlock.RADIUS + NoriaBlock.OUTLET_HEIGHT))
 			.withStyle(ChatFormatting.DARK_GRAY));
 		return true;
 	}

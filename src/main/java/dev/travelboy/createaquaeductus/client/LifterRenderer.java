@@ -139,11 +139,16 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 			float first = (-90f - spin) / (360f * hand);
 			first = ((first % 0.5f) + 0.5f) % 0.5f;
 			for (float z = first; z < length; z += 0.5f)
-				if (z > flightsFrom + 0.3f)
+				if (z > 0.38f)
 					// The trough's floor is at -0.375, its walls stand 0.375 either side of the axis and reach 0.19 below it.
 					// Each pocket fills its chamber up to the axis, well over the walls, so it shows from the side too.
 					Draw.pocket(ms, water, still, 0.36f, -0.37f, z - 0.02f, 0.37f, 1f, z - 0.48f, tint, light);
 		}
+		// the trough from the head down to the first section's own trough: the screw's top end lies in it, and the water
+		// spills over its upper end onto the chute in the head
+		Draw.box(ms, vc, blade, -0.375f, -0.44f, 0.3f, 0.375f, -0.375f, 0.75f, WHITE, headLight);
+		for (float x : new float[] { -0.44f, 0.375f })
+			Draw.box(ms, vc, blade, x, -0.44f, 0.3f, x + 0.065f, -0.19f, 0.75f, WHITE, headLight);
 		ms.mulPose(Axis.ZP.rotationDegrees(spin));
 		Draw.bar(ms, vc, wood, 0.09f, 0.09f, BEVEL_R - 0.05f, length, WHITE, light);
 		// two flights, one turn per block of length: thin smooth helical plates, like the boards of a real screw
@@ -248,7 +253,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 
 		// the trough: a floor and two walls, open at the bottom end where the water comes in
 		float floor = -R - 0.15f, wallTop = -R + 0.17f, half = 0.39f;
-		Draw.box(ms, vc, trough, -half, floor - 0.04f, 0.12f, half, floor, L + 0.3f, WHITE, light);
+		Draw.box(ms, vc, trough, -half, floor - 0.04f, -0.05f, half, floor, L + 0.3f, WHITE, light);
 		for (float x : new float[] { -half, half - 0.04f })
 			Draw.box(ms, vc, trough, x, floor - 0.04f, 0.12f, x + 0.04f, wallTop, L + 0.3f, WHITE, light);
 
@@ -355,7 +360,7 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 	 */
 	private void renderBucketChain(LifterHeadBlockEntity be, PoseStack ms, VertexConsumer vc, MultiBufferSource buffers,
 			Direction facing, List<BlockPos> body, float cross) {
-		TextureAtlasSprite rope = Draw.sprite("minecraft:block/chain");
+		TextureAtlasSprite iron = Draw.sprite("minecraft:block/iron_block");
 		TextureAtlasSprite drum = Draw.sprite("minecraft:block/stripped_spruce_log");
 		TextureAtlasSprite bucketSide = Draw.sprite("minecraft:block/spruce_planks");
 		TextureAtlasSprite hoop = Draw.sprite("minecraft:block/iron_block");
@@ -372,20 +377,43 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		ms.pushPose();
 		ms.translate(0.5, 0.5, 0.5);
 		ms.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+		// a sprocket wheel for each chain on the shaft, and the same at the bottom, on a thin axle
 		for (float yc : new float[] { 0, -H }) {
 			ms.pushPose();
 			ms.translate(0, yc, 0);
 			ms.mulPose(Axis.XP.rotationDegrees(cross));
-			for (int k = 0; k < 4; k++) {
-				ms.mulPose(Axis.XP.rotationDegrees(45));
-				Draw.box(ms, vc, drum, -0.3f, -0.07f, -R, 0.3f, 0.07f, R, WHITE, light);
+			Draw.box(ms, vc, drum, -0.3f, -0.05f, -0.05f, 0.3f, 0.05f, 0.05f, WHITE, light);
+			for (int k = 0; k < 6; k++) {
+				ms.mulPose(Axis.XP.rotationDegrees(30));
+				for (float x : new float[] { -CHAIN_X, CHAIN_X })
+					Draw.box(ms, vc, drum, x - 0.025f, -R + 0.03f, -0.035f, x + 0.025f, R - 0.03f, 0.035f, WHITE, light);
 			}
 			ms.popPose();
 		}
-		// chains: straight runs down the front and back
-		for (float z : new float[] { -R, R })
-			for (float x : new float[] { -0.22f, 0.22f })
-				Draw.box(ms, vc, rope, x - 0.02f, -H, z - 0.02f, x + 0.02f, 0, z + 0.02f, WHITE, light);
+		// the two chains: solid strands round the whole loop, with links that move with the buckets
+		int dark = 0xFF5A5A62;
+		int strandSteps = Math.max(8, Math.round(perimeter / 0.06f));
+		float strandStep = perimeter / strandSteps;
+		for (int j = 0; j < strandSteps; j++) {
+			float[] p = bucketPoint(j * strandStep + strandStep / 2, H, R);
+			ms.pushPose();
+			ms.translate(0, p[0], p[1]);
+			ms.mulPose(Axis.XP.rotationDegrees((float) Math.toDegrees(Math.atan2(p[3], p[2]))));
+			for (float x : new float[] { -CHAIN_X, CHAIN_X })
+				Draw.box(ms, vc, iron, x - 0.015f, -strandStep * 0.6f, -0.015f, x + 0.015f, strandStep * 0.6f, 0.015f, dark, light);
+			ms.popPose();
+		}
+		int links = Math.round(perimeter / 0.125f);
+		float linkStep = perimeter / links;
+		for (int j = 0; j < links; j++) {
+			float[] p = bucketPoint(wrap(j * linkStep + travel, perimeter), H, R);
+			ms.pushPose();
+			ms.translate(0, p[0], p[1]);
+			ms.mulPose(Axis.XP.rotationDegrees((float) Math.toDegrees(Math.atan2(p[3], p[2]))));
+			for (float x : new float[] { -CHAIN_X, CHAIN_X })
+				Draw.box(ms, vc, iron, x - 0.03f, -0.035f, -0.025f, x + 0.03f, 0.035f, 0.025f, dark, light);
+			ms.popPose();
+		}
 
 		boolean full = carrying(be);
 		VertexConsumer water = full ? buffers.getBuffer(Sheets.translucentCullBlockSheet()) : null;
@@ -396,27 +424,31 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		for (int i = 0; i < buckets; i++) {
 			float s = wrap(i * spacing + travel, perimeter);
 			float[] p = bucketPoint(s, H, R);
-			// the bucket's mouth points the way the chain is going while it rises, and it hangs outside the loop
+			// Each bucket sits between the two chains, pinned to them at its sides. Its mouth points the way the chain moves
+			// while it rises, so it turns with the chain round the sprockets: over the top it tips forward and empties.
 			float uy = dir * p[2], uz = dir * p[3];
-			float[] out = outward(p, H);
-			float by = p[0] + out[0] * 0.12f, bz = p[1] + out[1] * 0.12f;
 			ms.pushPose();
-			ms.translate(0, by, bz);
+			ms.translate(0, p[0], p[1]);
 			ms.mulPose(Axis.XP.rotationDegrees((float) Math.toDegrees(Math.atan2(uz, uy))));
 			bucket(ms, vc, bucketSide, hoop, light);
+			for (float x : new float[] { -1, 1 })
+				Draw.box(ms, vc, iron, x > 0 ? 0.16f : -CHAIN_X, -0.02f, -0.02f, x > 0 ? CHAIN_X : -0.16f, 0.02f, 0.02f, dark, light);
 			// mouth up: it scooped its water at the bottom and carries it brim-full until it tips over the top
 			if (water != null && uy > 0.25f)
 				Draw.surface(ms, water, Draw.still(fluid), -0.15f, -0.12f, 0.15f, 0.12f, 0.09f, tint, light);
 			ms.popPose();
-			// tipping over the top: the water runs out of its mouth and falls into the catch trough in the head
-			if (water != null && by > -0.1f && uy < 0.35f && uy > -0.75f) {
-				float mouthY = by + uy * 0.12f, mouthZ = bz + uz * 0.12f;
-				Draw.box(ms, water, Draw.flowing(fluid), -0.1f, Math.min(mouthY, -0.2f), mouthZ - 0.04f, 0.1f, mouthY, mouthZ + 0.04f, tint,
-					light);
+			// tipping over the front of the drum: the water runs out of its mouth onto the chute below
+			if (water != null && p[0] > -0.05f && uy < 0.35f && uy > -0.8f && uz < 0) {
+				float mouthY = p[0] + uy * 0.12f, mouthZ = p[1] + uz * 0.12f;
+				if (mouthY > CHUTE_BUCKET)
+					Draw.box(ms, water, Draw.flowing(fluid), -0.1f, CHUTE_BUCKET, mouthZ - 0.05f, 0.1f, mouthY, mouthZ + 0.03f, tint, light);
 			}
 		}
 		ms.popPose();
 	}
+
+	/** Where the bucket chain's two chains run, either side of the buckets. */
+	private static final float CHAIN_X = 0.21f;
 
 	/**
 	 * A point on the bucket chain's loop at distance {@code s}: {y, z, dy, dz}. The loop starts at the bottom of the front run
@@ -439,14 +471,6 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		return new float[] { -H - R * (float) Math.sin(t), R * (float) Math.cos(t), -(float) Math.cos(t), -(float) Math.sin(t) };
 	}
 
-	/** The unit direction away from the loop's middle at this point: outwards from the drum or idler, or off the run. */
-	private static float[] outward(float[] p, float H) {
-		float cy = p[0] > 0 ? 0 : p[0] < -H ? -H : p[0];
-		float dy = p[0] - cy, dz = p[1];
-		float len = (float) Math.sqrt(dy * dy + dz * dz);
-		return len < 1e-4f ? new float[] { 0, 1 } : new float[] { dy / len, dz / len };
-	}
-
 	private static void bucket(PoseStack ms, VertexConsumer vc, TextureAtlasSprite side, TextureAtlasSprite hoop, int light) {
 		// open at the top, so the water inside shows
 		Draw.vessel(ms, vc, side, -0.16f, -0.13f, -0.13f, 0.16f, 0.11f, 0.13f, true, WHITE, light);
@@ -455,16 +479,26 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 
 	// ------------------------------------------------------------------ pouring out of the head
 
+	/** The top of the chute in each head (relative to its middle): on the floor, or at mid height for the bucket chain. */
+	private static final float CHUTE_FLOOR = -0.4375f, CHUTE_BUCKET = -0.0625f;
+
+	/**
+	 * The water running down the head's chute and falling off its end into the aqueduct (or tank) in front and one down,
+	 * whose water lies in the top of its block.
+	 */
 	private void renderPour(LifterHeadBlockEntity be, PoseStack ms, MultiBufferSource buffers, Direction facing, int light) {
 		FluidStack fluid = be.shownFluid();
 		VertexConsumer vc = buffers.getBuffer(Sheets.translucentCullBlockSheet());
-		TextureAtlasSprite flow = Draw.flowing(fluid);
 		int tint = Draw.tint(fluid, be.getLevel(), be.getBlockPos());
+		boolean bucket = be.kind() == LifterKind.BUCKET_CHAIN;
+		float top = bucket ? CHUTE_BUCKET : CHUTE_FLOOR;
+		float from = bucket ? -0.44f : -0.02f;
 		ms.pushPose();
-		ms.translate(0.5, 0, 0.5);
+		ms.translate(0.5, 0.5, 0.5);
 		ms.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
-		// a sheet of water leaving the front spout (front = -z) and falling into the aqueduct or tank in front
-		Draw.box(ms, vc, flow, -0.2f, 0.32f, -0.75f, 0.2f, 0.62f, -0.45f, tint, light);
+		// a thin sheet along the chute (front = -z), then over its lip and down
+		Draw.surface(ms, vc, Draw.flowing(fluid), -0.18f, -0.86f, 0.18f, from, top + 0.02f, tint, light);
+		Draw.box(ms, vc, Draw.flowing(fluid), -0.16f, -0.66f, -0.93f, 0.16f, top + 0.02f, -0.85f, tint, light);
 		ms.popPose();
 	}
 

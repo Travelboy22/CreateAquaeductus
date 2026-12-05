@@ -49,6 +49,16 @@ public enum LifterKind implements StringRepresentable {
 	}
 
 	/**
+	 * Where the head pours, from the head: the block in front and one down. The screw and the chain pump bring their water up
+	 * to about the head's floor, and the bucket chain's buckets tip forward over a drum in the middle of the head; a TFC
+	 * aqueduct carries its water in the top of its block, so it has to lie one block lower to catch it. Each head pours
+	 * along a chute out of its front, down into that block.
+	 */
+	public BlockPos outlet(BlockPos head, Direction facing) {
+		return head.relative(facing).below();
+	}
+
+	/**
 	 * Chain pump: whether the head counts as an upper-half block when walking down. It doesn't: the first section is one back
 	 * and one down, so the trough's line passes through the middle of the head, where the chain wheel turns on the shaft.
 	 */

@@ -15,7 +15,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Each tube fills as it sweeps through the river, climbs mouth up, and tips sideways at the top, 3 blocks above the hub. Put an aqueduct or a tank there, beside the wheel, on either side along the axle."
+      "text": "Each tube fills as it sweeps through the river, climbs mouth up, and dumps sideways at the top into a funnel. The funnel stands on an aqueduct or tank beside the wheel, one block below its top (2 blocks above the hub), on either side along the axle. It lifts water 5 blocks."
     },
     {
       "type": "patchouli:crafting",

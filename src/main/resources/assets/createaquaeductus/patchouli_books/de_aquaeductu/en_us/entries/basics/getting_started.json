@@ -11,7 +11,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "With TerraFirmaCraft, that is an $(l)aqueduct$(): place one in front of the lifter's head and run the line to where you want water. While the machine runs it keeps the whole line full, and the water spills out of the far end."
+      "text": "With TerraFirmaCraft, that is an $(l)aqueduct$(): every lifter pours down a chute out of its head into the block in front and one down, so start the line there and run it to where you want water. While the machine runs it keeps the whole line full, and the water spills out of the far end."
     },
     {
       "type": "patchouli:text",

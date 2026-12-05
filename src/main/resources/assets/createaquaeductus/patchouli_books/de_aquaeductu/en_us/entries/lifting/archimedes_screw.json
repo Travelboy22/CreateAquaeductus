@@ -11,7 +11,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Place the head where the water should come out, facing the aqueduct or tank. Then hold screw sections and right-click the head: each click adds a section at the bottom end, until it reaches the water."
+      "text": "Place the head facing the way the water should go: it pours down its chute into the block in front and one down, where the aqueduct or tank goes. Then hold screw sections and right-click the head: each click adds a section at the bottom end, until it reaches the water."
     },
     {
       "type": "patchouli:text",

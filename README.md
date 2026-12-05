@@ -12,8 +12,9 @@ This branch is the **Minecraft 1.21.1 / NeoForge** version. The Forge 1.20.1 ver
 ## The machines
 
 The three lifters run on Create rotation: a water wheel, a windmill, a horse crank, or any other source. Each one is a
-**head** at the top and a line of **sections** running down into the water. The head pours out of its front into a
-TFC aqueduct, a cistern, a barrel or any other tank. To build the body, hold sections and right-click the head: each click
+**head** at the top and a line of **sections** running down into the water. The water comes up to about the head's
+floor and runs along a chute out of its front, down into the block **in front and one down**: a TFC aqueduct (which
+carries its water in the top of its block), a cistern, a barrel or any other tank. To build the body, hold sections and right-click the head: each click
 adds the next section at the bottom end, in the right diagonal spot. Sneak to place a section by hand.
 
 | Machine | Shape | Lift per stage | Flow | Stress | Power |
@@ -21,7 +22,7 @@ adds the next section at the bottom end, in the right diagonal spot. Sneak to pl
 | **Archimedes Screw** | 45° slope, one block up per block back | up to 6 | 2 mB/t per RPM | 1 su/RPM per block lifted | shaft into either side of the head (bevel gears inside) |
 | **Chain Pump** (Chinese square-pallet "dragon backbone" pump) | trough rising one block per two back | up to 8 | 1.25 mB/t per RPM | 1 su/RPM per block lifted | shafts at the sides of the head |
 | **Bucket Chain** (Roman bucket chain / sakia) | straight down a shaft | up to 16 | 0.5 mB/t per RPM | 1.5 su/RPM per block lifted | shafts at the sides of the head |
-| **Noria** | 7-block wheel with slanted bamboo tubes | 6 | 10 mB/t | none: the river turns it | river current |
+| **Noria** | 7-block wheel with slanted bamboo tubes | 5 | 10 mB/t | none: the river turns it | river current |
 
 - **Intake.** A lifter's bottom section draws water from a tank next to it (a cistern, a barrel), or
   from water around and below it. It needs at least 2 water blocks there. World water is **not** used up, so a river
@@ -31,11 +32,12 @@ adds the next section at the bottom end, in the right diagonal spot. Sneak to pl
   salt water, and spring water stays spring water. Cisterns and lifters hold one fluid at a time and never mix them.
 - **Noria.** Put the hub 3 blocks above **moving** water: a TFC river, or flowing water. The current pushes the bottom
   of the wheel downstream, so it turns the way the river runs. The wheel's disc must be free of solid blocks. Its tubes
-  fill in the river, climb mouth up and tip sideways at the top, 3 blocks above the hub, into an aqueduct or tank beside
-  the wheel on either side along the axle. Still water doesn't turn it.
-- **Turning direction.** Every moving part follows the shaft. The screw (its flights suit the way it turns) and the
-  bucket chain (its buckets tip into a catch trough in the head) lift either way. The chain pump only lifts when its
-  paddles climb the trough; turned the other way its goggles say "turning backwards".
+  fill in the river, climb mouth up and dump sideways at the top into a funnel, which stands on an aqueduct or tank
+  beside the wheel one block below its top (2 above the hub), on either side along the axle. Still water doesn't turn
+  it. Its item shows the whole wheel.
+- **Turning direction.** Every moving part follows the shaft. The screw lifts either way (its flights suit the way it
+  turns). The chain pump only lifts when its paddles climb the trough, and the bucket chain only when its buckets rise
+  at the back and tip forward; turned the other way their goggles say "turning backwards".
 - **You can watch the water climb.** Pockets of water ride up the screw between its flights and up the chain pump's
   trough in front of each paddle, the buckets rise brim-full and tip smoothly over the drum, the noria's tubes pour
   sideways at the top, and the water pours out of the head.
@@ -46,8 +48,8 @@ adds the next section at the bottom end, in the right diagonal spot. Sneak to pl
 
 ## Carrying the water on
 
-- **TerraFirmaCraft aqueducts.** Put a TFC aqueduct right in front of a lifter's head, or beside the top of a noria, and
-  lead the line away. While the machine runs it is the water source at the line's open end: the whole line stays full,
+- **TerraFirmaCraft aqueducts.** Put a TFC aqueduct in front of a lifter's head and one down (under its chute), or
+  beside a noria one block below the top of the wheel (under its funnel), and lead the line away. While the machine runs it is the water source at the line's open end: the whole line stays full,
   its far end spills water (into a pond, a ditch, a field), and water near it keeps farmland moist. When the machine
   stops, the line drains. Aqueducts are found by their block class, so there is no code dependency on TFC.
 - **Cistern** (*castellum*): an 8-bucket stone basin between stages and at the end of a line. Comparators read how

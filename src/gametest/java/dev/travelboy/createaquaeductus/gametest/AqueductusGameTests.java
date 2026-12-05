@@ -127,7 +127,8 @@ public class AqueductusGameTests {
 		h.assertTrue(bottom.equals(new BlockPos(5, 2, 10)), "screw body ends at " + bottom);
 		// the shaft comes in from the side of the head now
 		motor(h, new BlockPos(6, 7, 5), Direction.WEST);
-		BlockPos cistern = new BlockPos(5, 7, 4);
+		// every head pours down its chute into the block in front and one down
+		BlockPos cistern = new BlockPos(5, 6, 4);
 		h.setBlock(cistern, AqBlocks.CISTERN.get());
 		h.succeedWhen(() -> {
 			LifterHeadBlockEntity be = head(h, head);
@@ -156,14 +157,16 @@ public class AqueductusGameTests {
 		lifter(h, LifterKind.ARCHIMEDES_SCREW, head, Direction.NORTH, 5);
 		BlockPos motor = new BlockPos(6, 7, 5);
 		motor(h, motor, Direction.WEST);
-		BlockPos a = new BlockPos(5, 7, 4), b = new BlockPos(5, 7, 3), c = new BlockPos(5, 7, 2);
+		BlockPos a = new BlockPos(5, 6, 4), b = new BlockPos(5, 6, 3), c = new BlockPos(5, 6, 2);
 		aqueducts(h, aqueduct, a, b, c);
 		h.runAtTickTime(200, () -> {
 			h.assertTrue(head(h, head).status() == LifterHeadBlockEntity.Status.WORKING, "screw status " + head(h, head).status());
 			h.assertTrue(aqueductFull(h, a) && aqueductFull(h, b) && aqueductFull(h, c), "the aqueduct line is not full");
 			boolean spilt = false;
-			for (int y = 1; y <= 7; y++)
+			for (int y = 1; y <= 6; y++)
 				spilt |= !h.getLevel().getFluidState(h.absolutePos(new BlockPos(5, y, 1))).isEmpty();
+			// the aqueduct's end under the head is stopped, so nothing spills back there
+			h.assertTrue(h.getLevel().getFluidState(h.absolutePos(new BlockPos(5, 6, 5))).isEmpty(), "water spilt under the head");
 			h.assertTrue(spilt, "no water poured out of the end of the aqueduct");
 			h.setBlock(motor, Blocks.AIR);
 		});
@@ -184,7 +187,7 @@ public class AqueductusGameTests {
 		h.assertTrue(bottom.equals(new BlockPos(5, 1, 11)), "chain pump body ends at " + bottom);
 		BlockPos east = new BlockPos(6, 4, 5), west = new BlockPos(4, 4, 5);
 		motor(h, east, Direction.WEST);
-		BlockPos cistern = new BlockPos(5, 4, 4);
+		BlockPos cistern = new BlockPos(5, 3, 4);
 		h.setBlock(cistern, AqBlocks.CISTERN.get());
 		boolean[] firstWay = new boolean[1];
 		h.runAtTickTime(60, () -> {
@@ -216,11 +219,12 @@ public class AqueductusGameTests {
 		BlockPos head = new BlockPos(5, 18, 5);
 		lifter(h, LifterKind.BUCKET_CHAIN, head, Direction.NORTH, 16);
 		motor(h, new BlockPos(6, 18, 5), Direction.WEST);
-		h.setBlock(new BlockPos(5, 18, 4), AqBlocks.CISTERN.get());
+		h.setBlock(new BlockPos(5, 17, 4), AqBlocks.CISTERN.get());
 		h.succeedWhen(() -> {
 			LifterHeadBlockEntity be = head(h, head);
+			h.assertTrue(be.status() == LifterHeadBlockEntity.Status.WORKING, "bucket chain status " + be.status());
 			h.assertTrue(be.lift() == 16, "lift should be 16, is " + be.lift());
-			h.assertTrue(water(h, new BlockPos(5, 18, 4)) >= 500, "cistern 17 blocks up holds " + water(h, new BlockPos(5, 18, 4)));
+			h.assertTrue(water(h, new BlockPos(5, 17, 4)) >= 500, "cistern 16 blocks up holds " + water(h, new BlockPos(5, 17, 4)));
 		});
 	}
 
@@ -232,11 +236,11 @@ public class AqueductusGameTests {
 		// 7 sections from (6,8,5) down to (12,2,5): one more than a screw may lift
 		lifter(h, LifterKind.ARCHIMEDES_SCREW, head, Direction.WEST, 7);
 		motor(h, new BlockPos(5, 9, 6), Direction.NORTH);
-		h.setBlock(new BlockPos(4, 9, 5), AqBlocks.CISTERN.get());
+		h.setBlock(new BlockPos(4, 8, 5), AqBlocks.CISTERN.get());
 		h.runAtTickTime(100, () -> {
 			LifterHeadBlockEntity be = head(h, head);
 			h.assertTrue(be.status() == LifterHeadBlockEntity.Status.TOO_TALL, "a 7-block screw must be too tall, status " + be.status());
-			h.assertTrue(water(h, new BlockPos(4, 9, 5)) == 0, "a too-tall screw moved water");
+			h.assertTrue(water(h, new BlockPos(4, 8, 5)) == 0, "a too-tall screw moved water");
 			h.succeed();
 		});
 	}
@@ -247,10 +251,10 @@ public class AqueductusGameTests {
 		BlockPos head = new BlockPos(5, 6, 5);
 		lifter(h, LifterKind.ARCHIMEDES_SCREW, head, Direction.NORTH, 4);
 		motor(h, new BlockPos(6, 6, 5), Direction.WEST);
-		h.setBlock(new BlockPos(5, 6, 4), AqBlocks.CISTERN.get());
+		h.setBlock(new BlockPos(5, 5, 4), AqBlocks.CISTERN.get());
 		h.runAtTickTime(100, () -> {
 			h.assertTrue(head(h, head).status() == LifterHeadBlockEntity.Status.NO_WATER, "status " + head(h, head).status());
-			h.assertTrue(water(h, new BlockPos(5, 6, 4)) == 0, "water appeared from nowhere");
+			h.assertTrue(water(h, new BlockPos(5, 5, 4)) == 0, "water appeared from nowhere");
 			h.succeed();
 		});
 	}
@@ -261,10 +265,10 @@ public class AqueductusGameTests {
 		pool(h, 3, 8, 7, 12);
 		BlockPos head = new BlockPos(5, 5, 5);
 		lifter(h, LifterKind.ARCHIMEDES_SCREW, head, Direction.NORTH, 3);
-		h.setBlock(new BlockPos(5, 5, 4), AqBlocks.CISTERN.get());
+		h.setBlock(new BlockPos(5, 4, 4), AqBlocks.CISTERN.get());
 		h.runAtTickTime(100, () -> {
 			h.assertTrue(head(h, head).status() == LifterHeadBlockEntity.Status.NO_ROTATION, "status " + head(h, head).status());
-			h.assertTrue(water(h, new BlockPos(5, 5, 4)) == 0, "an unpowered screw moved water");
+			h.assertTrue(water(h, new BlockPos(5, 4, 4)) == 0, "an unpowered screw moved water");
 			h.succeed();
 		});
 	}
@@ -274,18 +278,19 @@ public class AqueductusGameTests {
 	public static void twoStagesThroughACistern(GameTestHelper h) {
 		clear(h);
 		pool(h, 3, 15, 7, 19);
-		// stage 1: head (5,5,11), body down to (5,2,14), pours north into a cistern at (5,5,10)
+		// stage 1: head (5,5,11), body down to (5,2,14), pours down its chute into a cistern at (5,4,10)
 		BlockPos head1 = new BlockPos(5, 5, 11);
 		lifter(h, LifterKind.ARCHIMEDES_SCREW, head1, Direction.NORTH, 3);
 		motor(h, new BlockPos(6, 5, 11), Direction.WEST);
-		BlockPos cistern = new BlockPos(5, 5, 10);
+		BlockPos cistern = new BlockPos(5, 4, 10);
 		h.setBlock(cistern, AqBlocks.CISTERN.get());
 		// stage 2: a bucket chain standing beside the cistern; its bottom section draws from it
 		BlockPos head2 = new BlockPos(4, 10, 10);
-		BlockPos bottom2 = lifter(h, LifterKind.BUCKET_CHAIN, head2, Direction.NORTH, 5);
-		h.assertTrue(bottom2.equals(new BlockPos(4, 5, 10)), "stage 2 bottom " + bottom2);
-		motor(h, new BlockPos(3, 10, 10), Direction.EAST);
-		BlockPos top = new BlockPos(4, 10, 9);
+		BlockPos bottom2 = lifter(h, LifterKind.BUCKET_CHAIN, head2, Direction.NORTH, 6);
+		h.assertTrue(bottom2.equals(new BlockPos(4, 4, 10)), "stage 2 bottom " + bottom2);
+		// turning so its buckets rise at the back and tip forward
+		motor(h, new BlockPos(5, 10, 10), Direction.WEST);
+		BlockPos top = new BlockPos(4, 9, 9);
 		h.setBlock(top, AqBlocks.CISTERN.get());
 		h.succeedWhen(() -> h.assertTrue(water(h, top) >= 1000, "top cistern (9 above the pool) holds " + water(h, top)));
 	}
@@ -304,7 +309,7 @@ public class AqueductusGameTests {
 		h.setBlock(new BlockPos(6, 1, 1), Blocks.WATER);
 		BlockPos hub = new BlockPos(6, 4, 5);
 		h.setBlock(hub, AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
-		BlockPos out = new BlockPos(7, 7, 5);
+		BlockPos out = new BlockPos(7, 6, 5);
 		h.setBlock(out, AqBlocks.CISTERN.get());
 		h.succeedWhen(() -> {
 			NoriaBlockEntity be = (NoriaBlockEntity) h.getBlockEntity(hub);
@@ -319,11 +324,11 @@ public class AqueductusGameTests {
 		pool(h, 3, 3, 9, 9); // still water only
 		BlockPos hub = new BlockPos(6, 4, 6);
 		h.setBlock(hub, AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
-		h.setBlock(new BlockPos(7, 7, 6), AqBlocks.CISTERN.get());
+		h.setBlock(new BlockPos(7, 6, 6), AqBlocks.CISTERN.get());
 		h.runAtTickTime(100, () -> {
 			NoriaBlockEntity be = (NoriaBlockEntity) h.getBlockEntity(hub);
 			h.assertTrue(be.status() == NoriaBlockEntity.Status.NO_CURRENT, "noria in still water: " + be.status());
-			h.assertTrue(water(h, new BlockPos(7, 7, 6)) == 0, "noria lifted still water");
+			h.assertTrue(water(h, new BlockPos(7, 6, 6)) == 0, "noria lifted still water");
 			h.succeed();
 		});
 	}
@@ -342,7 +347,7 @@ public class AqueductusGameTests {
 			// source at the north end of the first stream, at the south end of the second
 			h.setBlock(new BlockPos(x, 1, run == 0 ? 1 : 9), Blocks.WATER);
 			h.setBlock(new BlockPos(x, 4, 5), AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
-			h.setBlock(new BlockPos(x + 1, 7, 5), AqBlocks.CISTERN.get());
+			h.setBlock(new BlockPos(x + 1, 6, 5), AqBlocks.CISTERN.get());
 		}
 		h.runAtTickTime(150, () -> {
 			for (int run = 0; run < 2; run++) {
@@ -370,9 +375,10 @@ public class AqueductusGameTests {
 		}
 		h.setBlock(new BlockPos(6, 1, 1), Blocks.WATER);
 		h.setBlock(new BlockPos(6, 4, 5), AqBlocks.NORIA.get().defaultBlockState().setValue(NoriaBlock.AXIS, Direction.Axis.X));
-		aqueducts(h, aqueduct, new BlockPos(7, 7, 5), new BlockPos(8, 7, 5), new BlockPos(9, 7, 5));
+		aqueducts(h, aqueduct, new BlockPos(7, 6, 5), new BlockPos(8, 6, 5), new BlockPos(9, 6, 5));
 		h.succeedWhen(() -> {
-			h.assertTrue(aqueductFull(h, new BlockPos(7, 7, 5)) && aqueductFull(h, new BlockPos(9, 7, 5)), "aqueduct beside the wheel is not full");
+			h.assertTrue(aqueductFull(h, new BlockPos(7, 6, 5)) && aqueductFull(h, new BlockPos(9, 6, 5)), "aqueduct beside the wheel is not full");
+			h.assertTrue(h.getLevel().getFluidState(h.absolutePos(new BlockPos(6, 6, 5))).isEmpty(), "the aqueduct spilt into the wheel");
 			h.assertTrue(((NoriaBlockEntity) h.getBlockEntity(new BlockPos(6, 4, 5))).outletSide() == 1, "the pots should pour east");
 		});
 	}

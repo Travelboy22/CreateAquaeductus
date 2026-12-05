@@ -53,7 +53,7 @@ BRICK = 'minecraft:block/stone_bricks'
 COPPER = 'minecraft:block/copper_block'
 
 # ---------------------------------------------------------------- lifter heads
-def head_model(name, extra, frame_tex):
+def head_model(name, extra, frame_tex, chute):
     # no floor: the chain wheel or drum turns in the middle of the head and the paddles or buckets pass through its
     # bottom, so there are only rails along the two sides at the bottom
     elements = [
@@ -61,10 +61,7 @@ def head_model(name, extra, frame_tex):
         el([1, 4, 1], [3, 15, 3], '#post'), el([13, 4, 1], [15, 15, 3], '#post'),
         el([1, 4, 13], [3, 15, 15], '#post'), el([13, 4, 13], [15, 15, 15], '#post'),
         el([1, 13, 1], [15, 15, 3], '#post'), el([1, 13, 13], [15, 15, 15], '#post'),
-        # the spout at the front (north = facing): a little trough sticking out
-        el([5, 6, -3], [11, 7, 2], '#spout', uv=[0, 0, 6, 5]), el([4, 6, -3], [5, 9, 2], '#spout', uv=[0, 0, 5, 3]),
-        el([11, 6, -3], [12, 9, 2], '#spout', uv=[0, 0, 5, 3]),
-    ] + extra
+    ] + chute + extra
     model(name, {'parent': 'minecraft:block/block', 'textures': {'particle': frame_tex, 'frame': frame_tex, 'post': LOG,
                                                                   'spout': WOOD}, 'elements': elements})
 
@@ -75,14 +72,23 @@ model('archimedes_screw', {'parent': 'minecraft:block/block', 'textures': {'part
                            'elements': [
     el([1, 0, 1], [3, 15, 3], '#post'), el([13, 0, 1], [15, 15, 3], '#post'),
     el([1, 0, 13], [3, 15, 15], '#post'), el([13, 0, 13], [15, 15, 15], '#post'),
-    el([0, 0, 0], [16, 2, 2], '#frame'), el([0, 0, 2], [2, 2, 16], '#frame'), el([14, 0, 2], [16, 2, 16], '#frame'),
+    el([0, 0, 0], [4, 2, 2], '#frame'), el([12, 0, 0], [16, 2, 2], '#frame'),  # (the chute passes between)
+    el([0, 0, 2], [2, 2, 16], '#frame'), el([14, 0, 2], [16, 2, 16], '#frame'),
     el([1, 13, 1], [15, 15, 3], '#post'), el([1, 13, 13], [15, 15, 15], '#post'),
     el([1, 13, 3], [3, 15, 13], '#post'), el([13, 13, 3], [15, 15, 13], '#post'),
-    el([5, 6, -3], [11, 7, 2], '#spout', uv=[0, 0, 6, 5]), el([4, 6, -3], [5, 9, 2], '#spout', uv=[0, 0, 5, 3]),
-    el([11, 6, -3], [12, 9, 2], '#spout', uv=[0, 0, 5, 3])]})
-head_model('chain_pump', [], WOOD)
+] + [el(a, b, '#spout', uv=uv) for a, b, uv in [
+    # the chute: from under the screw's top end, out through the front, over the aqueduct below and in front
+    ([5, 0, -6], [11, 1, 8], [0, 0, 6, 14]), ([4, 0, -6], [5, 3, 5], [0, 0, 11, 3]), ([11, 0, -6], [12, 3, 5], [0, 0, 11, 3])]]})
+# Chutes out of the front (north = facing), pouring into the aqueduct one block down. The chain pump's runs along the
+# floor from under its chain wheel (walls only in front of the wheel, where the paddles don't pass); the bucket chain's
+# sits at mid height, in front of the buckets, which tip forward onto it over the drum.
+head_model('chain_pump', [], WOOD, [el([5, 0, -6], [11, 1, 8], '#spout', uv=[0, 0, 6, 14]),
+                                    el([4, 0, -6], [5, 3, 2], '#spout', uv=[0, 0, 8, 3]),
+                                    el([11, 0, -6], [12, 3, 2], '#spout', uv=[0, 0, 8, 3])])
 # the bucket chain's head has no roof: the buckets turn over the top of the drum inside it
-head_model('bucket_chain', [], LOG)
+head_model('bucket_chain', [], LOG, [el([5, 6, -6], [11, 7, 1], '#spout', uv=[0, 0, 6, 7]),
+                                     el([4, 6, -6], [5, 9, 1], '#spout', uv=[0, 0, 7, 3]),
+                                     el([11, 6, -6], [12, 9, 1], '#spout', uv=[0, 0, 7, 3])])
 for name in ('archimedes_screw', 'chain_pump', 'bucket_chain'):
     blockstate(name, {'variants': {f'facing={f}': {'model': f'{MOD}:block/{name}', 'y': y} for f, y in FACING_Y.items()}})
     item_model(name, f'{MOD}:block/{name}')
@@ -140,13 +146,23 @@ item_model('chain_pump_segment', f'{MOD}:block/chain_pump_segment_item')
 model('noria', {'parent': 'minecraft:block/block', 'textures': {'particle': LOG, 'a': LOG, 'b': DARK},
                 'elements': [el([0, 5, 5], [16, 11, 11], '#a'), el([6, 3, 3], [10, 13, 13], '#b')]})
 blockstate('noria', {'variants': {'axis=x': {'model': f'{MOD}:block/noria'}, 'axis=z': {'model': f'{MOD}:block/noria', 'y': 90}}})
+# the item draws the whole wheel (NoriaItemRenderer), not just the hub
 write(os.path.join(A, 'models', 'item', 'noria.json'), {
-    'parent': f'{MOD}:block/noria',
-    'display': {'gui': {'rotation': [30, 45, 0], 'scale': [0.625, 0.625, 0.625]}}})
+    'parent': 'minecraft:builtin/entity',
+    'textures': {'particle': LOG},
+    'display': {
+        'gui': {'rotation': [15, -30, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
+        'ground': {'rotation': [0, 0, 0], 'translation': [0, 3, 0], 'scale': [0.5, 0.5, 0.5]},
+        'fixed': {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
+        'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 2.5, 0], 'scale': [0.5, 0.5, 0.5]},
+        'thirdperson_lefthand': {'rotation': [75, 45, 0], 'translation': [0, 2.5, 0], 'scale': [0.5, 0.5, 0.5]},
+        'firstperson_righthand': {'rotation': [0, 45, 0], 'translation': [0, 0, 0], 'scale': [0.6, 0.6, 0.6]},
+        'firstperson_lefthand': {'rotation': [0, 225, 0], 'translation': [0, 0, 0], 'scale': [0.6, 0.6, 0.6]},
+        'head': {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]}}})
 
-# the invisible stopper a noria puts at the top of its wheel (no item; only its particle texture is ever seen)
-model('noria_spout', {'textures': {'particle': 'minecraft:block/water_still'}})
-blockstate('noria_spout', {'variants': {'': {'model': f'{MOD}:block/noria_spout'}}})
+# the invisible stopper a machine puts at the open end of the aqueduct it feeds (no item; only its particle is ever seen)
+model('aqueduct_stopper', {'textures': {'particle': 'minecraft:block/water_still'}})
+blockstate('aqueduct_stopper', {'variants': {'': {'model': f'{MOD}:block/aqueduct_stopper'}}})
 
 # ---------------------------------------------------------------- cistern
 model('cistern', {'parent': 'minecraft:block/block', 'textures': {'particle': BRICK, 's': BRICK},
@@ -282,7 +298,7 @@ LANG = {
     'block.createaquaeductus.bucket_chain': 'Bucket Chain',
     'block.createaquaeductus.bucket_chain_segment': 'Bucket Chain Shaft',
     'block.createaquaeductus.noria': 'Noria',
-    'block.createaquaeductus.noria_spout': 'Noria Spout',
+    'block.createaquaeductus.aqueduct_stopper': 'Aqueduct Stopper',
     'block.createaquaeductus.cistern': 'Cistern',
     'createaquaeductus.status.working': 'Lifting water',
     'createaquaeductus.status.no_rotation': 'Needs rotation',
@@ -292,7 +308,7 @@ LANG = {
     'createaquaeductus.status.no_outlet': 'Nothing in front to pour into (an aqueduct, a tank or a pipe)',
     'createaquaeductus.status.outlet_full': 'Waiting: the tank in front is full',
     'createaquaeductus.status.overstressed': 'Overstressed',
-    'createaquaeductus.status.backwards': 'Turning backwards: the paddles must climb the trough, reverse the rotation',
+    'createaquaeductus.status.backwards': 'Turning backwards: reverse the rotation',
     'createaquaeductus.noria.turning': 'Turning in the current',
     'createaquaeductus.noria.no_current': 'Needs moving water 3 blocks below the hub',
     'createaquaeductus.noria.blocked': 'The wheel is blocked',
@@ -396,15 +412,16 @@ ENTRIES = [
     ('basics', 'getting_started', 'Getting Started', f'{MOD}:archimedes_screw', None, [
         'Water only flows downhill. To bring it up to a field or a house on a hill, you need a lifter at the river and '
         'something at the top of the lifter to carry the water on.',
-        'With TerraFirmaCraft, that is an $(l)aqueduct$(): place one in front of the lifter\'s head and run the line '
-        'to where you want water. While the machine runs it keeps the whole line full, and the water spills out of the '
+        'With TerraFirmaCraft, that is an $(l)aqueduct$(): every lifter pours down a chute out of its head into the '
+        'block in front and one down, so start the line there and run it to where you want water. While the machine runs it keeps the whole line full, and the water spills out of the '
         'far end.',
         'Without it, pour into a $(l)Cistern$(), a Create fluid tank, or Create pipes. Without Create power yet? A '
         '$(l)Noria$() turns in the river current by itself.'], []),
     ('lifting', 'archimedes_screw', 'Archimedes Screw', f'{MOD}:archimedes_screw', None, [
         'A wooden screw in a sloped trough. Each turn traps a pocket of water between its flights and carries it one '
         'step up the slope. It rises one block for every block back, up to 6 blocks.',
-        'Place the head where the water should come out, facing the aqueduct or tank. Then hold screw sections and '
+        'Place the head facing the way the water should go: it pours down its chute into the block in front and one '
+        'down, where the aqueduct or tank goes. Then hold screw sections and '
         'right-click the head: each click adds a section at the bottom end, until it reaches the water.',
         'Turn it with a shaft into either side of the head: a pair of bevel gears inside turns the screw. It needs 1 '
         'stress unit per RPM for each block it lifts, and moves 2 mB per tick for each RPM.'],
@@ -422,8 +439,9 @@ ENTRIES = [
         'power at all.',
         'Place the hub 3 blocks above moving water, such as a river. The current pushes the bottom of the wheel '
         'downstream. The wheel is 7 blocks across and its disc must be free of solid blocks. Still water will not turn it.',
-        'Each tube fills as it sweeps through the river, climbs mouth up, and tips sideways at the top, 3 blocks above the '
-        'hub. Put an aqueduct or a tank there, beside the wheel, on either side along the axle.'], ['noria']),
+        'Each tube fills as it sweeps through the river, climbs mouth up, and dumps sideways at the top into a funnel. The '
+        'funnel stands on an aqueduct or tank beside the wheel, one block below its top (2 blocks above the hub), on '
+        'either side along the axle. It lifts water 5 blocks.'], ['noria']),
     ('lifting', 'intake', 'The Intake', 'minecraft:water_bucket', None, [
         'The bottom of a lifter must sit in or just above water, with at least 2 water blocks around it. A river or a '
         'pond is never used up.',
@@ -431,9 +449,10 @@ ENTRIES = [
     ('lifting', 'bucket_chain', 'Bucket Chain', f'{MOD}:bucket_chain', f'{MOD}:water_lifted', [
         'A chain of buckets running over a drum, as the Romans used in wells and mines. It lifts straight up, up to 16 '
         'blocks, the highest of all, but it is the slowest.',
-        'Stand the shaft blocks in a column under the head. Shafts go into the sides of the head. The buckets tip over '
-        'the top of the drum into a trough in the head, whichever way it turns. It moves 0.5 mB per tick for each RPM, '
-        'and needs 1.5 stress units per RPM for each block.'], ['bucket_chain', 'bucket_chain_segment']),
+        'Stand the shaft blocks in a column under the head. Shafts go into the sides of the head. The buckets hang between '
+        'two chains; they rise at the back and tip forward over the top onto the chute, which pours into the block in '
+        'front and one down. Turned the other way it lifts nothing. It moves 0.5 mB per tick for each RPM, and needs 1.5 '
+        'stress units per RPM for each block.'], ['bucket_chain', 'bucket_chain_segment']),
     ('lifting', 'stages', 'Lifting in Stages', f'{MOD}:cistern', f'{MOD}:water_lifted', [
         'One lifter not high enough? Let it pour into a $(l)Cistern$(), and stand the bottom of the next lifter beside '
         'that cistern. It will draw from the cistern instead of the river.',
@@ -441,9 +460,9 @@ ENTRIES = [
     ('aqueduct', 'aqueducts', 'Aqueducts', 'minecraft:water_bucket', None, [
         'TerraFirmaCraft\'s stone aqueducts carry water along their whole length from a source at one open end, and '
         'pour it out of the other. A working lifter or noria is that source.',
-        'Put the first aqueduct right in front of a lifter\'s head, or beside the top of a noria, and lead the line away '
-        'from it. While the machine runs, the line stays full and its far end spills water: into a pond, a field\'s '
-        'ditch, a barrel. Water near the line keeps farmland moist.',
+        'Put the first aqueduct in front of the head of a lifter and one block down, under the end of its chute, or beside a '
+        'noria one block below the top of its wheel, and lead the line away from it. While the machine runs, the line stays full and its far end spills water: into a pond, a ditch in a field '
+        'or a barrel. Water near the line keeps farmland moist.',
         'When the machine stops, the line drains.'], []),
     ('aqueduct', 'cisterns', 'Cisterns', f'{MOD}:cistern', None, [
         'A stone basin that holds 8 buckets. Use it between two lifters, or at the end of a line. Create pipes can draw '

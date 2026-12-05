@@ -20,13 +20,14 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * An invisible, intangible stopper at the top of a noria's wheel, where its tubes pour into the aqueduct beside it. A TFC
- * aqueduct spills water out of every open end; without this, the end facing the wheel would pour back down through it.
- * The noria places it while it feeds an aqueduct and takes it away when it stops. It has no item and no hitbox, and it
- * removes itself if the noria below it is gone.
+ * An invisible, intangible stopper in front of the open end of an aqueduct that a machine feeds: under a lifter's head
+ * (where its chute runs out to the aqueduct below and in front) or in a noria's wheel (where the funnel pours into the
+ * aqueduct beside it). A TFC aqueduct spills water out of every open end; without this, that end would pour into the
+ * machine. The machine places it while it feeds the aqueduct and takes it away when it stops. It has no item and no
+ * hitbox, and it removes itself if its machine is gone.
  */
-public class NoriaSpoutBlock extends Block implements LiquidBlockContainer {
-	public NoriaSpoutBlock(Properties props) {
+public class AqueductStopperBlock extends Block implements LiquidBlockContainer {
+	public AqueductStopperBlock(Properties props) {
 		super(props);
 	}
 
@@ -62,7 +63,8 @@ public class NoriaSpoutBlock extends Block implements LiquidBlockContainer {
 
 	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-		if (level.getBlockEntity(pos.below(NoriaBlock.RADIUS)) instanceof NoriaBlockEntity)
+		if (level.getBlockEntity(pos.above()) instanceof dev.travelboy.createaquaeductus.lifter.LifterHeadBlockEntity
+				|| level.getBlockEntity(pos.below(NoriaBlock.OUTLET_HEIGHT)) instanceof NoriaBlockEntity)
 			level.scheduleTick(pos, this, 40);
 		else
 			level.removeBlock(pos, false);

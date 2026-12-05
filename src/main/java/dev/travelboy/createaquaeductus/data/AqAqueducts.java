@@ -76,6 +76,19 @@ public final class AqAqueducts {
 			level.setBlockAndUpdate(pos, empty);
 	}
 
+	/**
+	 * Puts (or, with {@code on} false, takes away) the invisible stopper at {@code pos} that keeps an aqueduct's open end from
+	 * spilling into a machine's space: under a lifter's head, or at the top of a noria's wheel. Only replaces air or loose water.
+	 */
+	public static void stopper(Level level, BlockPos pos, boolean on) {
+		BlockState there = level.getBlockState(pos);
+		boolean is = there.is(dev.travelboy.createaquaeductus.registry.AqBlocks.AQUEDUCT_STOPPER.get());
+		if (on && !is && (there.isAir() || there.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock))
+			level.setBlockAndUpdate(pos, dev.travelboy.createaquaeductus.registry.AqBlocks.AQUEDUCT_STOPPER.get().defaultBlockState());
+		else if (!on && is)
+			level.removeBlock(pos, false);
+	}
+
 	/** For the Ponder scenes: the aqueduct state full of the named fluid ("water"), fed from {@code towardsMachine}. */
 	public static BlockState filled(BlockState state, String fluidName, Direction towardsMachine) {
 		Property<?> held = fluidProperty(state);

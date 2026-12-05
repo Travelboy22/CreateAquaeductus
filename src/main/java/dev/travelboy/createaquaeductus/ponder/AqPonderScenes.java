@@ -51,7 +51,7 @@ public final class AqPonderScenes {
 		scene.idle(5);
 		BlockPos head = f.at(3, 5, 1);
 		BlockPos bottom = f.at(3, 1, 5);
-		BlockPos out = f.at(3, 5, 0);
+		BlockPos out = f.at(3, 4, 0);
 		Selection pond = f.box(1, 1, 5, 5, 1, 6).substract(util.select().position(bottom));
 		Selection body = f.box(3, 1, 2, 3, 4, 5);
 		Selection shafts = f.box(4, 5, 1, 6, 5, 1);
@@ -85,10 +85,10 @@ public final class AqPonderScenes {
 		scene.idle(80);
 
 		outlet(scene, out, f.dir(Direction.NORTH));
-		scene.world().showSection(f.box(3, 1, 0, 3, 5, 0), Direction.DOWN);
+		scene.world().showSection(f.box(3, 1, 0, 3, 4, 0), Direction.DOWN);
 		scene.idle(15);
 		scene.overlay().showText(70)
-			.text("The head pours out of its front: into a TerraFirmaCraft aqueduct, which carries the water on, or into a cistern or any tank")
+			.text("The water comes up to the head's floor and runs out along its chute, into the block in front and one down: a TerraFirmaCraft aqueduct, a cistern or any tank")
 			.pointAt(util.vector().centerOf(out))
 			.placeNearTarget();
 		scene.idle(80);
@@ -130,7 +130,7 @@ public final class AqPonderScenes {
 		scene.idle(5);
 		BlockPos head = f.at(3, 4, 1);
 		BlockPos bottom = f.at(3, 1, 6);
-		BlockPos out = f.at(3, 4, 0);
+		BlockPos out = f.at(3, 3, 0);
 		Selection pond = f.box(1, 1, 5, 5, 1, 6).substract(f.box(3, 1, 6, 3, 1, 6));
 		Selection body = f.box(3, 1, 2, 3, 3, 6);
 		Selection shafts = f.box(4, 4, 1, 6, 4, 1);
@@ -157,7 +157,7 @@ public final class AqPonderScenes {
 		scene.idle(80);
 
 		outlet(scene, out, f.dir(Direction.NORTH));
-		scene.world().showSection(f.box(3, 1, 0, 3, 4, 0), Direction.DOWN);
+		scene.world().showSection(f.box(3, 1, 0, 3, 3, 0), Direction.DOWN);
 		scene.idle(10);
 		scene.world().showSection(shafts, f.dir(Direction.WEST));
 		scene.idle(15);
@@ -173,7 +173,7 @@ public final class AqPonderScenes {
 		scene.idle(90);
 
 		scene.overlay().showText(90)
-			.text("Each paddle pushes a pocket of water up to the head. It only lifts with the paddles climbing: if it turns backwards, reverse the rotation")
+			.text("Each paddle pushes a pocket of water up to the head, where it runs down the chute into the block in front and one down. It only lifts with the paddles climbing: if it turns backwards, reverse the rotation")
 			.pointAt(util.vector().centerOf(f.at(3, 3, 3)))
 			.placeNearTarget();
 		scene.idle(100);
@@ -195,9 +195,9 @@ public final class AqPonderScenes {
 		scene.showBasePlate();
 		scene.idle(5);
 		BlockPos head = f.at(3, 5, 3);
-		BlockPos out = f.at(3, 5, 2);
+		BlockPos out = f.at(3, 4, 2);
 		Selection well = f.box(1, 1, 1, 5, 2, 5).substract(f.box(3, 1, 3, 3, 2, 3))
-			.substract(f.box(3, 2, 2, 3, 2, 2));
+			.substract(f.box(3, 1, 2, 3, 2, 2));
 		Selection body = f.box(3, 1, 3, 3, 4, 3);
 		Selection shafts = f.box(4, 5, 3, 6, 5, 3);
 		scene.world().showSection(well, Direction.UP);
@@ -223,7 +223,7 @@ public final class AqPonderScenes {
 		scene.idle(80);
 
 		outlet(scene, out, f.dir(Direction.NORTH));
-		scene.world().showSection(f.box(3, 2, 2, 3, 5, 2), Direction.DOWN);
+		scene.world().showSection(f.box(3, 1, 2, 3, 4, 2), Direction.DOWN);
 		scene.idle(10);
 		scene.world().showSection(shafts, f.dir(Direction.WEST));
 		scene.idle(15);
@@ -232,14 +232,14 @@ public final class AqPonderScenes {
 		working(scene, head);
 		fill(scene, util, out, f.dir(Direction.SOUTH));
 		scene.overlay().showText(80)
-			.text("Shafts at either side of the head turn the drum. The buckets scoop at the bottom, rise mouth up, and tip over the top of the drum")
+			.text("Shafts at either side of the head turn the chains. The buckets scoop at the bottom, rise at the back, and tip forward over the top onto the chute")
 			.pointAt(util.vector().blockSurface(head, f.dir(Direction.EAST)))
 			.placeNearTarget()
 			.attachKeyFrame();
 		scene.idle(90);
 
 		scene.overlay().showText(90)
-			.text("It lifts up to 16 blocks, but slowly, and every block of lift costs more stress than the other lifters")
+			.text("It must turn so the buckets rise at the back. It lifts up to 16 blocks, but slowly, and every block of lift costs more stress than the other lifters")
 			.pointAt(util.vector().centerOf(out))
 			.placeNearTarget();
 		scene.idle(100);
@@ -254,7 +254,7 @@ public final class AqPonderScenes {
 		scene.showBasePlate();
 		scene.idle(5);
 		BlockPos hub = util.grid().at(4, 4, 4);
-		BlockPos out = util.grid().at(5, 7, 4);
+		BlockPos out = util.grid().at(5, 6, 4);
 		scene.world().showSection(util.select().layer(1), Direction.UP);
 		scene.idle(15);
 		scene.world().showSection(util.select().position(hub), Direction.DOWN);
@@ -289,26 +289,26 @@ public final class AqPonderScenes {
 		});
 		scene.idle(40);
 		outlet(scene, out, Direction.EAST);
-		scene.world().showSection(util.select().fromTo(5, 2, 4, 5, 7, 4), Direction.WEST);
+		scene.world().showSection(util.select().fromTo(5, 2, 4, 5, 6, 4), Direction.WEST);
 		scene.idle(15);
 		scene.world().modifyBlockEntityNBT(util.select().position(hub), NoriaBlockEntity.class,
 			nbt -> nbt.putInt("Status", NoriaBlockEntity.Status.TURNING.ordinal()));
 		fill(scene, util, out, Direction.WEST);
 		scene.overlay().showText(80)
-			.text("Its bamboo tubes are lashed on at a slant. They fill in the river, climb mouth up, and tip sideways at the top")
+			.text("Its bamboo tubes are lashed on at a slant. They fill in the river, climb mouth up, and dump sideways at the top into a funnel")
 			.pointAt(util.vector().centerOf(4, 7, 4))
 			.placeNearTarget()
 			.attachKeyFrame();
 		scene.idle(90);
 
 		scene.overlay().showText(80)
-			.text("Put an aqueduct or a tank beside the top of the wheel, 3 blocks above the hub, to catch the water")
+			.text("The funnel stands on an aqueduct or tank beside the wheel, one block below its top: 2 blocks above the hub")
 			.pointAt(util.vector().centerOf(out))
 			.placeNearTarget();
 		scene.idle(90);
 
 		scene.overlay().showText(70)
-			.text("It lifts 6 blocks at a steady rate, day and night, as long as the river flows")
+			.text("It lifts 5 blocks at a steady rate, day and night, as long as the river flows")
 			.pointAt(util.vector().centerOf(hub))
 			.placeNearTarget();
 		scene.idle(80);
@@ -323,18 +323,18 @@ public final class AqPonderScenes {
 		scene.scaleSceneView(0.7f);
 		scene.showBasePlate();
 		scene.idle(5);
-		BlockPos cistern = f.at(4, 3, 4);
+		BlockPos cistern = f.at(4, 2, 4);
 		BlockPos low = f.at(4, 3, 5);
-		BlockPos high = f.at(4, 5, 1);
-		BlockPos out = f.at(4, 5, 0);
+		BlockPos high = f.at(4, 4, 1);
+		BlockPos out = f.at(4, 3, 0);
 		Selection lowShafts = f.box(5, 3, 5, 8, 3, 5);
-		Selection highShafts = f.box(5, 5, 1, 8, 5, 1);
+		Selection highShafts = f.box(5, 4, 1, 8, 4, 1);
 		scene.world().showSection(f.box(2, 1, 7, 6, 1, 8).substract(f.pos(4, 1, 7)), Direction.UP);
 		scene.idle(10);
 		scene.world().showSection(f.box(4, 1, 6, 4, 2, 7), Direction.DOWN);
 		scene.world().showSection(util.select().position(low), Direction.DOWN);
 		scene.idle(10);
-		scene.world().showSection(f.box(4, 1, 4, 4, 3, 4), Direction.DOWN);
+		scene.world().showSection(f.box(4, 1, 4, 4, 2, 4), Direction.DOWN);
 		scene.idle(15);
 
 		scene.overlay().showText(80)
@@ -355,15 +355,15 @@ public final class AqPonderScenes {
 			.placeNearTarget();
 		scene.idle(80);
 
-		scene.world().showSection(f.box(4, 3, 3, 4, 4, 2), Direction.DOWN);
+		scene.world().showSection(f.box(4, 2, 3, 4, 3, 2), Direction.DOWN);
 		scene.idle(10);
 		scene.world().showSection(util.select().position(high), Direction.DOWN);
 		outlet(scene, out, f.dir(Direction.NORTH));
-		scene.world().showSection(f.box(4, 1, 0, 4, 5, 0), Direction.DOWN);
+		scene.world().showSection(f.box(4, 1, 0, 4, 3, 0), Direction.DOWN);
 		scene.idle(15);
-		scene.overlay().showOutlineWithText(f.pos(4, 3, 3), 80)
+		scene.overlay().showOutlineWithText(f.pos(4, 2, 3), 80)
 			.text("Need more height? Stand the next lifter's bottom section beside the cistern. It draws from the cistern instead of a river")
-			.pointAt(util.vector().centerOf(f.at(4, 3, 3)))
+			.pointAt(util.vector().centerOf(f.at(4, 2, 3)))
 			.placeNearTarget()
 			.attachKeyFrame();
 		scene.idle(90);
@@ -379,13 +379,13 @@ public final class AqPonderScenes {
 			.placeNearTarget();
 		scene.idle(80);
 
-		scene.world().showSection(f.box(2, 1, 4, 3, 3, 4), f.dir(Direction.EAST));
+		scene.world().showSection(f.box(2, 1, 4, 3, 2, 4), f.dir(Direction.EAST));
 		scene.idle(15);
-		scene.world().modifyBlock(f.at(3, 3, 4), s -> s.setValue(BlockStateProperties.POWERED, true), false);
-		scene.world().modifyBlock(f.at(2, 3, 4), s -> s.setValue(BlockStateProperties.LIT, true), false);
+		scene.world().modifyBlock(f.at(3, 2, 4), s -> s.setValue(BlockStateProperties.POWERED, true), false);
+		scene.world().modifyBlock(f.at(2, 2, 4), s -> s.setValue(BlockStateProperties.LIT, true), false);
 		scene.overlay().showText(70)
 			.text("A comparator reads how full the cistern is, and Create pipes can draw from it")
-			.pointAt(util.vector().topOf(f.at(3, 3, 4)))
+			.pointAt(util.vector().topOf(f.at(3, 2, 4)))
 			.placeNearTarget();
 		scene.idle(80);
 		scene.markAsFinished();

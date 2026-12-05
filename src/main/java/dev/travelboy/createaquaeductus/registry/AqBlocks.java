@@ -9,7 +9,7 @@ import dev.travelboy.createaquaeductus.lifter.LifterKind;
 import dev.travelboy.createaquaeductus.lifter.LifterSegmentBlock;
 import dev.travelboy.createaquaeductus.lifter.LifterSegmentItem;
 import dev.travelboy.createaquaeductus.noria.NoriaBlock;
-import dev.travelboy.createaquaeductus.noria.NoriaSpoutBlock;
+import dev.travelboy.createaquaeductus.noria.AqueductStopperBlock;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -48,9 +48,9 @@ public final class AqBlocks {
 		LifterKind.BUCKET_CHAIN);
 	public static final DeferredBlock<NoriaBlock> NORIA = block("noria", () -> new NoriaBlock(wood()));
 
-	/** No item: placed by a noria at the top of its wheel while it feeds an aqueduct (see NoriaSpoutBlock). */
-	public static final DeferredBlock<NoriaSpoutBlock> NORIA_SPOUT = BLOCKS.register("noria_spout",
-		() -> new NoriaSpoutBlock(BlockBehaviour.Properties.of().noCollission().noOcclusion().noLootTable().instabreak()
+	/** No item: placed by a machine in front of the open end of the aqueduct it feeds (see AqueductStopperBlock). */
+	public static final DeferredBlock<AqueductStopperBlock> AQUEDUCT_STOPPER = BLOCKS.register("aqueduct_stopper",
+		() -> new AqueductStopperBlock(BlockBehaviour.Properties.of().noCollission().noOcclusion().noLootTable().instabreak()
 			.pushReaction(PushReaction.DESTROY)));
 
 	public static final DeferredBlock<CisternBlock> CISTERN = block("cistern", () -> new CisternBlock(stone()));
