@@ -96,7 +96,9 @@ def spout(a, b, uv):
 # the screw and the chain pump: a chute along the floor, from under the screw's top end (or the chain wheel) out
 # through the front; walls only in front, where nothing turns
 FLOOR_CHUTE = [spout([5, 0, -6], [11, 1, 8], [0, 0, 6, 14]), spout([4, 0, -6], [5, 3, 2], [0, 0, 8, 3]),
-               spout([11, 0, -6], [12, 3, 2], [0, 0, 8, 3]), el([3, 0, 1], [5, 2, 3], '#frame'), el([11, 0, 1], [13, 2, 3], '#frame')]
+               spout([11, 0, -6], [12, 3, 2], [0, 0, 8, 3]),
+               # front sills between the posts and the chute walls, touching both but sharing no face with either
+               el([3, 0, 1], [4, 2, 3], '#frame'), el([12, 0, 1], [13, 2, 3], '#frame')]
 timber_head('archimedes_screw', FLOOR_CHUTE)
 timber_head('chain_pump', FLOOR_CHUTE)
 # the bucket chain: a chute at mid height in front of the buckets, which tip forward onto it over the drum; it rests on
@@ -172,8 +174,8 @@ blockstate('chain_pump_segment', {'variants': {
 item_model('chain_pump_segment', f'{MOD}:block/chain_pump_segment_item')
 
 # ---------------------------------------------------------------- noria hub (axle along x)
-model('noria', {'parent': 'minecraft:block/block', 'textures': {'particle': LOG, 'a': LOG, 'b': DARK},
-                'elements': [el([0, 5, 5], [16, 11, 11], '#a'), el([6, 3, 3], [10, 13, 13], '#b')]})
+# the hub and the whole wheel are drawn turning by the renderer; the block itself shows nothing (no faces to fight with)
+model('noria', {'parent': 'minecraft:block/block', 'textures': {'particle': LOG}, 'elements': []})
 blockstate('noria', {'variants': {'axis=x': {'model': f'{MOD}:block/noria'}, 'axis=z': {'model': f'{MOD}:block/noria', 'y': 90}}})
 # the item draws the whole wheel (NoriaItemRenderer), not just the hub
 write(os.path.join(A, 'models', 'item', 'noria.json'), {
@@ -352,7 +354,7 @@ LANG = {
     'createaquaeductus.status.outlet_full': 'Waiting: the tank in front is full',
     'createaquaeductus.status.overstressed': 'Overstressed',
     'createaquaeductus.status.backwards': 'Turning backwards: reverse the rotation',
-    'createaquaeductus.status.obstructed': 'Blocked: a solid block stands where the screw slants past it',
+    'createaquaeductus.status.obstructed': 'Blocked: a solid block stands in the way of the slope',
     'createaquaeductus.noria.turning': 'Turning in the current',
     'createaquaeductus.noria.no_current': 'Needs moving water 3 blocks below the hub',
     'createaquaeductus.noria.blocked': 'The wheel is blocked',
@@ -475,7 +477,8 @@ ENTRIES = [
         'The square-pallet chain pump of Chinese farmers, the dragon backbone. Wooden paddles between two endless chains '
         'climb a long sloping trough, each pushing water up in front of it, and come back down above it.',
         'The trough rises one block for every two blocks back, up to 8 blocks. Build it the same way as the screw, by '
-        'right-clicking the head with trough sections.',
+        'right-clicking the head with trough sections. Under each low section, leave the block below free of anything '
+        'solid: the trough dips into it.',
         'Shafts go into the sides of the head, where the chain wheel turns. It only lifts when the paddles climb the '
         'trough: if Engineer\'s Goggles say it is turning backwards, reverse the rotation. It moves 1.25 mB per tick for '
         'each RPM.'], ['chain_pump', 'chain_pump_segment']),

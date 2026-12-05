@@ -19,7 +19,7 @@
   "createaquaeductus.status.outlet_full": "Waiting: the tank in front is full",
   "createaquaeductus.status.overstressed": "Overstressed",
   "createaquaeductus.status.backwards": "Turning backwards: reverse the rotation",
-  "createaquaeductus.status.obstructed": "Blocked: a solid block stands where the screw slants past it",
+  "createaquaeductus.status.obstructed": "Blocked: a solid block stands in the way of the slope",
   "createaquaeductus.noria.turning": "Turning in the current",
   "createaquaeductus.noria.no_current": "Needs moving water 3 blocks below the hub",
   "createaquaeductus.noria.blocked": "The wheel is blocked",

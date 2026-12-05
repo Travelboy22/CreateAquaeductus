@@ -30,6 +30,15 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 	/** Radius of the rim. */
 	public static final float RIM = NoriaBlock.RADIUS + 0.35f;
 	private static final float POT_LEAD = 0.87f, POT_IN = 0.5f, POT_FLAT = 0.82f, POT_SIDE = 0.57f;
+	/** A square ring round the tube, {@code r} out from its middle and 0.025 thick. */
+	private static void ring(PoseStack ms, VertexConsumer vc, TextureAtlasSprite s, float r, float y0, float y1, int light) {
+		float t = 0.025f;
+		Draw.box(ms, vc, s, -r, y0, -r, r, y1, -r + t, WHITE, light);
+		Draw.box(ms, vc, s, -r, y0, r - t, r, y1, r, WHITE, light);
+		Draw.box(ms, vc, s, -r, y0, -r + t, -r + t, y1, r - t, WHITE, light);
+		Draw.box(ms, vc, s, r - t, y0, -r + t, r, y1, r - t, WHITE, light);
+	}
+
 	private static final float TUBE_HALF = 0.13f, TUBE_LEN = 0.42f;
 
 	public NoriaRenderer(BlockEntityRendererProvider.Context ctx) {}
@@ -66,7 +75,9 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 		ms.pushPose();
 		ms.mulPose(Axis.ZP.rotationDegrees(wheel));
 
-		Draw.bar(ms, vc, wood, 0.22f, 0.22f, -0.5f, 0.5f, WHITE, light);
+		// the axle and the hub (it carries the spokes)
+		Draw.bar(ms, vc, wood, 0.2f, 0.2f, -0.52f, 0.52f, WHITE, light);
+		Draw.box(ms, vc, Draw.sprite("minecraft:block/stripped_dark_oak_log"), -0.32f, -0.32f, -0.13f, 0.32f, 0.32f, 0.13f, WHITE, light);
 		for (int i = 0; i < SPOKES; i++) {
 			ms.pushPose();
 			ms.mulPose(Axis.ZP.rotationDegrees(i * 360f / SPOKES));
@@ -113,7 +124,7 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 			float travelled = (((a - 270f) * w) % 360f + 360f) % 360f;
 			float upright = mouth.dot(up);
 			if (water != null && travelled > 15f && travelled < 168f && upright > 0.15f)
-				Draw.surface(ms, water, still, -0.11f, -0.11f, 0.11f, 0.11f, 0.2f + 0.15f * Math.min(1, upright), tint, light);
+				Draw.surface(ms, water, still, -0.093f, -0.093f, 0.093f, 0.093f, 0.2f + 0.15f * Math.min(1, upright), tint, light);
 			ms.popPose();
 			// At the top it dumps all at once, but only once its mouth is over the funnel: a thick gush straight down into it.
 			if (water != null && side != 0 && travelled > 150f && travelled < 205f) {
@@ -204,13 +215,18 @@ public class NoriaRenderer implements BlockEntityRenderer<NoriaBlockEntity> {
 	/** A bamboo tube along local +Y: closed at the bottom by a node, open at the top so the water inside shows. */
 	private static void tube(PoseStack ms, VertexConsumer vc, TextureAtlasSprite cane, TextureAtlasSprite node, TextureAtlasSprite cord,
 			int light) {
-		float h = TUBE_HALF;
-		Draw.vessel(ms, vc, cane, -h, -TUBE_LEN, -h, h, TUBE_LEN, h, false, WHITE, light);
-		Draw.box(ms, vc, node, -h - 0.005f, -TUBE_LEN, -h - 0.005f, h + 0.005f, -TUBE_LEN + 0.05f, h + 0.005f, WHITE, light);
+		float h = TUBE_HALF, t = 0.035f;
+		// four walls with real thickness, so the tube is solid all round and hollow inside
+		Draw.box(ms, vc, cane, -h, -TUBE_LEN, -h, h, TUBE_LEN, -h + t, WHITE, light);
+		Draw.box(ms, vc, cane, -h, -TUBE_LEN, h - t, h, TUBE_LEN, h, WHITE, light);
+		Draw.box(ms, vc, cane, -h, -TUBE_LEN, -h + t, -h + t, TUBE_LEN, h - t, WHITE, light);
+		Draw.box(ms, vc, cane, h - t, -TUBE_LEN, -h + t, h, TUBE_LEN, h - t, WHITE, light);
+		Draw.box(ms, vc, node, -h + t, -TUBE_LEN, -h + t, h - t, -TUBE_LEN + 0.05f, h - t, WHITE, light);
 		// a node part way up, and two rings of binding cord where it is lashed to the rim
-		Draw.vessel(ms, vc, node, -h - 0.008f, 0.02f, -h - 0.008f, h + 0.008f, 0.05f, h + 0.008f, false, WHITE, light);
+		// a node ring part way up, and two bands of binding cord where it is lashed to the rim (solid rings round the wall)
+		ring(ms, vc, node, h + 0.012f, 0.02f, 0.05f, light);
 		for (float y : new float[] { -0.24f, -0.06f })
-			Draw.vessel(ms, vc, cord, -h - 0.015f, y, -h - 0.015f, h + 0.015f, y + 0.05f, h + 0.015f, false, WHITE, light);
+			ring(ms, vc, cord, h + 0.02f, y, y + 0.05f, light);
 	}
 
 	@Override

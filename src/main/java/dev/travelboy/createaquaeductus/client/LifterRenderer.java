@@ -79,6 +79,14 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		return LevelRenderer.getLightColor(be.getLevel(), pos);
 	}
 
+	/** The light where a diagonal (45 degree) body is, {@code z} blocks along its axis from the head's middle. */
+	private static int lightAlong(LifterHeadBlockEntity be, List<BlockPos> body, float z, int headLight) {
+		int k = Math.round(z / SQRT2) - 1;
+		if (k < 0 || body.isEmpty())
+			return headLight;
+		return lightAt(be, body.get(Math.min(k, body.size() - 1)));
+	}
+
 	/** Rotate so that +Z points from the head down the body: yaw towards the back, then pitch down by {@code pitch}. */
 	private static void alongBody(PoseStack ms, Direction facing, float pitchDegrees) {
 		ms.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
@@ -129,31 +137,31 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		float hand = be.chainSign() * be.getSpeed() > 0 ? -1f : 1f;
 		float flightsFrom = 0.62f;
 		if (carrying(be)) {
-			// Each turn of a flight traps a pocket of water in the bottom of the trough, resting on the flight below it. The
-			// pockets don't turn with the screw: they slide up the trough as the flights wind past, half a block per half turn.
+			// The water rides up the bottom of the trough between the flights: a sheet sliding slowly up towards the head, as
+			// fast as the flights wind past it (one block of the screw's length per turn).
 			FluidStack fluid = be.shownFluid();
 			VertexConsumer water = buffers.getBuffer(Sheets.translucentCullBlockSheet());
 			TextureAtlasSprite still = Draw.still(fluid);
 			int tint = Draw.tint(fluid, be.getLevel(), be.getBlockPos());
-			// where a flight crosses the bottom of the trough (angle -90): hand * z * 360 + spin = -90 (mod 180)
-			float first = (-90f - spin) / (360f * hand);
-			first = ((first % 0.5f) + 0.5f) % 0.5f;
-			for (float z = first; z < length; z += 0.5f)
-				if (z > 0.38f) {
-					// The trough's floor is at -0.375, its walls stand 0.375 either side of the axis and reach 0.19 below it.
-					// Each pocket fills its chamber up to the axis, well over the walls, so it shows from the side too. The
-					// top one empties over the trough's upper end onto the chute as it arrives there.
-					float depth = 0.37f * Math.min(1, (z - 0.38f) / 0.3f);
-					Draw.pocket(ms, water, still, 0.36f, -0.37f, z - 0.035f, depth, 1f, z - 0.465f, tint, light);
-				}
+			float time = AnimationTickHolder.getRenderTime(be.getLevel());
+			float offset = time / 20f * Math.abs(be.getSpeed()) / 60f;
+			for (float z0 = 0.35f; z0 < length - 0.1f; z0 += SQRT2) {
+				float z1 = Math.min(length - 0.1f, z0 + SQRT2);
+				Draw.scrolledSurface(ms, water, still, -0.37f, 0.37f, z0, z1, -0.24f, offset, tint, lightAlong(be, body, (z0 + z1) / 2, headLight));
+			}
 		}
 		// the trough from the head down to the first section's own trough: the screw's top end lies in it, and the water
 		// spills over its upper end onto the chute in the head
-		Draw.box(ms, vc, blade, -0.375f, -0.44f, 0.25f, 0.375f, -0.375f, 0.75f, WHITE, headLight);
+		// (starting a little below the chute's floor, so their surfaces never meet)
+		Draw.box(ms, vc, blade, -0.375f, -0.44f, 0.32f, 0.375f, -0.375f, 0.75f, WHITE, headLight);
 		for (float x : new float[] { -0.44f, 0.375f })
-			Draw.box(ms, vc, blade, x, -0.44f, 0.25f, x + 0.065f, -0.19f, 0.75f, WHITE, headLight);
+			Draw.box(ms, vc, blade, x, -0.44f, 0.32f, x + 0.065f, -0.19f, 0.75f, WHITE, headLight);
 		ms.mulPose(Axis.ZP.rotationDegrees(spin));
-		Draw.bar(ms, vc, wood, 0.09f, 0.09f, BEVEL_R - 0.05f, length, WHITE, light);
+		// the shaft, lit block by block like everything along the body
+		for (float z0 = BEVEL_R - 0.05f; z0 < length; z0 += SQRT2) {
+			float z1 = Math.min(length, z0 + SQRT2);
+			Draw.bar(ms, vc, wood, 0.09f, 0.09f, z0, z1, WHITE, lightAlong(be, body, (z0 + z1) / 2, headLight));
+		}
 		// Two flights, one turn per block of length, built like a voxel model: every sixteenth of a block each flight is a
 		// short row of small wooden blocks out from the shaft, a little further round, so the spiral steps like pixels.
 		float r0 = 0.09f, r1 = 0.44f;
@@ -164,12 +172,13 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 		for (int flight = 0; flight < 2; flight++)
 			for (int i = from; i < steps; i++) {
 				float z = (i + 0.5f) / perBlock;
+				int stepLight = lightAlong(be, body, z, headLight);
 				ms.pushPose();
 				ms.mulPose(Axis.ZP.rotationDegrees(hand * z * 360f + flight * 180f));
 				for (int k = 0; k < cubes; k++) {
 					float rr = r0 + (k + 0.5f) * cs;
 					float half = Math.max(cs * 0.55f, rr * 0.21f);
-					Draw.box(ms, vc, blade, rr - cs / 2, -half, z - dz, rr + cs / 2, half, z + dz, WHITE, light);
+					Draw.box(ms, vc, blade, rr - cs / 2, -half, z - dz, rr + cs / 2, half, z + dz, WHITE, stepLight);
 				}
 				ms.popPose();
 			}
@@ -255,9 +264,10 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 
 		// the trough: a floor and two walls, open at the bottom end where the water comes in
 		float floor = -R - 0.15f, wallTop = -R + 0.17f, half = 0.39f;
-		Draw.box(ms, vc, trough, -half, floor - 0.04f, -0.05f, half, floor, L + 0.3f, WHITE, light);
+		// (ending at the middle of the bottom section: any further and it would reach down into the block below that)
+		Draw.box(ms, vc, trough, -half, floor - 0.04f, -0.05f, half, floor, L, WHITE, light);
 		for (float x : new float[] { -half, half - 0.04f })
-			Draw.box(ms, vc, trough, x, floor - 0.04f, 0.12f, x + 0.04f, wallTop, L + 0.3f, WHITE, light);
+			Draw.box(ms, vc, trough, x, floor - 0.04f, 0.12f, x + 0.04f, wallTop, L, WHITE, light);
 
 		// the chain wheel on the shaft and the idler at the bottom, both turning with the chain
 		for (float zc : new float[] { 0, L }) {
@@ -452,8 +462,13 @@ public class LifterRenderer implements BlockEntityRenderer<LifterHeadBlockEntity
 				float c = (float) Math.cos(Math.atan2(uz, uy)), sn = (float) Math.sin(Math.atan2(uz, uy));
 				// the lip's position: local (y 0.12, z -0.17) turned by the bucket's angle about x
 				float lipY = p[0] + 0.12f * c + 0.17f * sn, lipZ = p[1] + 0.12f * sn - 0.17f * c;
-				if (lipY > CHUTE_BUCKET + 0.02f)
-					Draw.box(ms, water, Draw.flowing(fluid), -0.11f, CHUTE_BUCKET + 0.01f, lipZ - 0.05f, 0.11f, lipY, lipZ + 0.03f, tint, light);
+				if (lipY > CHUTE_BUCKET + 0.02f) {
+					// an arc of water off the lip, forward and down onto the chute in front, and the column where it lands
+					float landZ = Math.min(lipZ - 0.08f, -0.5f), landY = CHUTE_BUCKET + 0.02f;
+					Draw.flow(ms, water, Draw.flowing(fluid), 0.11f, lipZ, lipY, landZ, landY, tint, light);
+					Draw.box(ms, water, Draw.flowing(fluid), -0.1f, landY, landZ - 0.035f, 0.1f, Math.min(lipY, landY + 0.18f), landZ + 0.035f, tint,
+						light);
+				}
 			}
 		}
 		ms.popPose();

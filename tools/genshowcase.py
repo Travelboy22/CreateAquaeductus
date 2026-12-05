@@ -97,7 +97,7 @@ sign(ox + 7, 3, 'Archimedes Screw', 'Bevel gears turn', 'it; it fills a', 'TFC a
 # ---------------------------------------------------------------- B: chain pump into a Create fluid tank
 ox = 18
 lifter(ox, 'chain_pump', (4, 4, 10), 6)                # bottom end at (4, 1, 16)
-pond(ox, 2, 6, 15, 18)
+pond(ox, 2, 6, 14, 18)                                   # (also under the low section at (4, 2, 14): no ground under its trough)
 for x in range(1, 4):
     b.set(at(ox, (x, 4, 10)), shaft('x'))
 motor(ox, (0, 4, 10), 'east')

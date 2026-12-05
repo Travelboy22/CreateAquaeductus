@@ -323,6 +323,23 @@ public class AqueductusGameTests {
 		});
 	}
 
+	/** A chain pump with solid ground under one of its low sections (where the trough dips) won't run. */
+	@GameTest(template = "empty24", timeoutTicks = 200)
+	public static void chainPumpObstructedByGround(GameTestHelper h) {
+		clear(h);
+		pool(h, 3, 12, 7, 16);
+		BlockPos head = new BlockPos(5, 4, 5);
+		lifter(h, LifterKind.CHAIN_PUMP, head, Direction.NORTH, 6);
+		motor(h, new BlockPos(6, 4, 5), Direction.WEST);
+		// (5,2,9) is a low section; the block under it is in the trough's way
+		h.setBlock(new BlockPos(5, 1, 9), Blocks.DIRT);
+		h.runAtTickTime(60, () -> {
+			var st = head(h, head).status();
+			h.assertTrue(st == LifterHeadBlockEntity.Status.OBSTRUCTED, "status " + st);
+			h.succeed();
+		});
+	}
+
 	/** Screws and chain pumps never draw from a tank, even a full one right beside their bottom end. */
 	@GameTest(template = "empty24", timeoutTicks = 200)
 	public static void screwIgnoresTanks(GameTestHelper h) {

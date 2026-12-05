@@ -11,7 +11,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "The trough rises one block for every two blocks back, up to 8 blocks. Build it the same way as the screw, by right-clicking the head with trough sections."
+      "text": "The trough rises one block for every two blocks back, up to 8 blocks. Build it the same way as the screw, by right-clicking the head with trough sections. Under each low section, leave the block below free of anything solid: the trough dips into it."
     },
     {
       "type": "patchouli:text",

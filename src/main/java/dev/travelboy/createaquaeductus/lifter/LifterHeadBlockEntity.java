@@ -168,7 +168,8 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 			return;
 		Set<BlockPos> structure = new HashSet<>(body);
 		structure.add(worldPosition);
-		blocked = kind == LifterKind.ARCHIMEDES_SCREW && obstructed(structure);
+		blocked = kind == LifterKind.ARCHIMEDES_SCREW ? obstructed(structure)
+			: kind == LifterKind.CHAIN_PUMP && troughObstructed(structure);
 		source = body.isEmpty() ? Intake.Source.NONE : Intake.find(level, bottom, structure, kind.stats().minWaterBlocks(), kind);
 
 		float impact = computeImpact();
@@ -195,6 +196,24 @@ public class LifterHeadBlockEntity extends KineticBlockEntity {
 					return true;
 			}
 			prev = next;
+		}
+		return false;
+	}
+
+	/**
+	 * The chain pump's trough runs straight at its slope, so in a lower-half section it sinks below the back of the block
+	 * into the one underneath. It won't run while that block is solid (the bottom section is left out: the trough ends in
+	 * its middle).
+	 */
+	private boolean troughObstructed(Set<BlockPos> structure) {
+		for (int i = 0; i < body.size() - 1; i++) {
+			BlockPos p = body.get(i);
+			BlockState s = level.getBlockState(p);
+			if (!s.hasProperty(LifterSegmentBlock.UPPER) || s.getValue(LifterSegmentBlock.UPPER))
+				continue;
+			BlockPos below = p.below();
+			if (!structure.contains(below) && !level.getBlockState(below).getCollisionShape(level, below).isEmpty())
+				return true;
 		}
 		return false;
 	}
