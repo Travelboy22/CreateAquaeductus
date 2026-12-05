@@ -7,9 +7,11 @@ tanks and pipes. You don't need to pick up or place any water source blocks.
 
 This branch is the **Minecraft 1.20.1 / Forge** version. The NeoForge 1.21.1 version is on the [`1.21.1` branch](../../tree/1.21.1).
 
-![A noria, an Archimedes screw, a chain pump and a bucket chain at a TFC river, feeding an aqueduct bridge](docs/screenshots/riverside.png)
+![A noria turned by a stream and lifters filling TerraFirmaCraft aqueducts](docs/screenshots/showcase.png)
 
 ## The machines
+
+![An Archimedes screw lifting water into a TFC aqueduct](docs/screenshots/archimedes-screw.png)
 
 The three lifters run on Create rotation: a water wheel, a windmill, a horse crank, or any other source. Each one is a
 **head** at the top and a line of **sections** running down into the water. The water comes up to about the head's
@@ -80,7 +82,7 @@ Craft it from a book and **any** machine or the cistern from this mod. The piece
 is never handed out on joining a world. The recipe (`createaquaeductus:de_aquaeductu`) and the tag
 `createaquaeductus:guide_catalysts` can be changed by datapack.
 
-![De Aquaeductu: the chapters on lifting water](docs/screenshots/book-chapters.png)
+![De Aquaeductu: the Archimedes Screw chapter](docs/screenshots/guide-book.png)
 
 ## Progression with TerraFirmaCraft
 

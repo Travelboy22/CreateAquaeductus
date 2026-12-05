@@ -503,14 +503,24 @@ for e, (icon, title, desc) in MILESTONES.items():
         'criteria': {'event': {'trigger': f'{MOD}:waterworks', 'conditions': {'event': e}}}})
 
 
+# recipe titles too wide for a book page (the item name runs past the page edge)
+SHORT_TITLES = {'archimedes_screw_segment': 'Screw Section'}
+
+
 def recipe_pages(*blocks):
-    """Crafting pages: the TFC recipes when TerraFirmaCraft is loaded, the vanilla ones otherwise."""
+    """Crafting pages: the TFC recipes when TerraFirmaCraft is loaded, the vanilla ones otherwise. Two recipes share a
+    page, except one with a short title: Patchouli only lets the first recipe of a page take a custom title."""
     pages = []
     for folder, flag in (('tfc', 'mod:tfc'), ('vanilla', '!mod:tfc')):
-        for k in range(0, len(blocks), 2):
+        k = 0
+        while k < len(blocks):
             page = {'type': 'patchouli:crafting', 'recipe': f'{MOD}:{folder}/{blocks[k]}', 'flag': flag}
-            if k + 1 < len(blocks):
+            if blocks[k] in SHORT_TITLES:
+                page['title'] = SHORT_TITLES[blocks[k]]
+            if k + 1 < len(blocks) and blocks[k + 1] not in SHORT_TITLES:
                 page['recipe2'] = f'{MOD}:{folder}/{blocks[k + 1]}'
+                k += 1
+            k += 1
             pages.append(page)
     return pages
 
